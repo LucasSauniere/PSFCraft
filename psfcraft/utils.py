@@ -1,5 +1,5 @@
 
-
+import numpy as np
 
 from astropy import units as u
 from astropy.modeling import models
@@ -26,3 +26,29 @@ def planck_law_astropy(wav,T):
     """
     bb = models.BlackBody(temperature=T*u.K)
     return bb(wav * u.m) 
+
+
+
+
+#################################################################################################################
+def add_noise(img,SNR):
+    # Calculate the signal power
+    signal_power = np.sqrt(np.sum(img**2))
+    # Calculate the noise power
+    noise_power = signal_power/SNR
+    # Generate Gaussian noise
+    noise = np.random.normal(
+        scale=noise_power, size=img.shape)
+    # Add the noise to the image
+    noisy_img = img + noise
+
+    return(noisy_img)
+
+def arrs_add_noise(arrays,SNR):
+    """
+    Adds random noise to each image resulting in a required SNR.
+    """
+    noisy_arrays = np.zeros(arrays.shape)
+    for i in range(arrays.shape[0]):
+        noisy_arrays[i] = add_noise(arrays[i],SNR)
+    return(noisy_arrays)

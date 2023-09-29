@@ -2,6 +2,7 @@
 import numpy as np 
 from netCDF4 import Dataset
 import os 
+import poppy
 
 # path_datadec = os.environ['path_data']
 path_datadec = "/datadec/cppm/sauniere"

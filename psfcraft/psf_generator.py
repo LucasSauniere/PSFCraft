@@ -164,8 +164,6 @@ class PSF_Dbw :
             else:
                 wfe_budget = self.wfe_budget
             
-
-
             calc_psf_name = self.calc_psf_name ; size_psf = self.size_psf ; wfe_budget = self.wfe_budget
             print('Generating random coefficients...')
             items = [(calc_psf_name , size_psf ,wfe_budget,generate_coefficients(wfe_budget)) for _ in range(N_psfs)]

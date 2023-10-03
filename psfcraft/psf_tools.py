@@ -20,6 +20,14 @@ class PSF_Euclid:
     #     self.size = 128 #size of detector in pixels
     #     self.coefs = np.zeros(110)
 
+    """
+    This class is used to generate a PSF for the Euclid telescope.
+    The PSF is calculated using the POPPY package.
+    The optical system is defined in the optical_system() method.
+    The PSF is calculated using the calc_psf() method.
+    The coefficients of the Zernike polynomials are defined in the coefs attribute.    
+    """
+
     def __init__(self):
         self.D = telescope_diameter #diameter of the aperture
         self.radius = self.D/2
@@ -29,31 +37,47 @@ class PSF_Euclid:
         # self.fov = 3 #field of view in arcsec
         self.coefs = np.zeros(110)
 
-    def optical_system_v1(self):
-        # Definition of the Optical System
-        osys = poppy.OpticalSystem()
-        osys.add_pupil( poppy.CircularAperture(radius=self.radius))    # pupil radius in meters
-        sec = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.radius, # secondary radius in meters
-                                             # secondary_radius=0.3*u.m,
+
+    def optical_compounds_v1(self):
+        first = poppy.CircularAperture(radius=self.radius)
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.radius,
+                                                    # secondary_radius=0.3*u.m,
+                                                    support_angle=(0, 240, 120), # clockwise starting from top 
+                                                    support_width=[0.03, 0.03, 0.03],
+                                                    support_offset_x=[-0.102, 0., 0.05],
+                                                    support_offset_y=[-0., 0.105, -0.085],
+                                                    )
+        return [first,second]
+
+    def optical_compounds_v2(self):
+        first = poppy.CircularAperture(radius=self.radius) # pupil radius in meters
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.radius, # secondary radius in meters
                                              support_angle=(0, 240, 120), # clockwise starting from top 
                                              support_width=[0.03, 0.03, 0.03],
-                                            #  support_offset_x=[-0.102, 0., 0.05],
-                                            #  support_offset_y=[-0., 0.105, -0.085],
-#                                              name='Complex secondary')
                                             )
-        osys.add_pupil(sec)
-        thinlens = poppy.ZernikeWFE(radius=self.radius, coefficients=self.coefs)
-        osys.add_pupil(thinlens)
+        return [first,second]
+    
+    def optical_compounds_v3(self):
+        pass
+        
+    def compute_optical_compound(self,add_wfe=True,osys_version="1"):
+        wfe = poppy.ZernikeWFE(radius=self.radius, coefficients=self.coefs)
+        list_optical_compounds = getattr(self,"optical_compounds_v"+osys_version)()
+        op_comp = poppy.CompoundAnalyticOptic( opticslist= list_optical_compounds+[wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # combine into one optic
+        return op_comp
+    
+    def compute_optical_system(self,add_wfe=True,osys_version="1"):
+        osys = poppy.OpticalSystem()
+        optical_compound = self.compute_optical_compound()
+        osys.add_pupil(optical_compound)
         osys.add_detector(pixelscale=self.pix_scale, 
-                          fov_arcsec=1  # image plane coordinates in arcseconds
-                          ) 
-
+                        fov_arcsec=1  # image plane coordinates in arcseconds
+                        )
         return osys
 
-    def compute_psf(self,osys_version="1",wavelengths): #calculate the PSF
-
-        osys = getattr(self,"optical_system_v"+osys_version)()
-        # osys = self.optical_system()
+    def compute_psf(self,wavelengths,add_wfe=True,osys_version="1"): #calculate the PSF
+        list_optical_compounds = getattr(self,"optical_compounds_v"+osys_version)()
+        osys = self.compute_optical_system(add_wfe,osys_version)
 
         # psf , [aperture,wavefront,last] = osys.calc_psf(wavelength=WAVELENGTH, display=False,return_intermediates=True)
         psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
@@ -62,6 +86,32 @@ class PSF_Euclid:
         # self.wfe = wfe
 
         return psf[0].data
+    
+
+    
+    # def 
+  
+
+         
+    def ocomp_osys(self,ocomp):
+        osys = poppy.OpticalSystem()
+        osys.add_pupil(ocomp)
+        osys.add_detector(pixelscale=self.pix_scale, 
+                        fov_arcsec=1  # image plane coordinates in arcseconds
+                        )
+        return osys
+    
+    def osys_psf(self,osys,wavelengths):
+        psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
+        return psf[0].data
+    
+
+    def compute_psf(self,wavelengths,add_wfe=True,osys_version="1"):
+        ocomp = self.compute_optical_compound()
+        osys = self.ocomp_osys(ocomp)
+        psf = self.osys_psf(osys,wavelengths)
+        return psf
+
 
     def reset_coefs(self): #reset the coefficients to zero
         self.coefs = np.zeros(110)
@@ -97,3 +147,16 @@ def starmap_func(calc_psf_name , size_psf , wfe_budget, coefs_list):
 
 def starmap_func_star(args):
     return starmap_func(*args)
+
+
+
+
+
+
+
+
+
+
+
+
+

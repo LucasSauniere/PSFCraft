@@ -43,15 +43,14 @@ class PSF_Euclid:
 
     def optical_compounds_v1(self):
         '''
-        Secondary radius is 11% of primary radius
+        Closest model, using that secondary area is 30% of primary area.
+        Taking primary radius as 0.6m, then secondary radius is 0.199 m
         '''
         first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.r1,
-                                                    # secondary_radius=0.3*u.m,
-                                                    support_angle=(0, 240, 120), # clockwise starting from top 
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
+                                                    support_angle=(15, 255, 135), # clockwise starting from top 
                                                     support_width=[0.018, 0.018, 0.018],
-                                                    support_offset_x=[-0.062, 0., 0.03],
-                                                    support_offset_y=[-0.0, 0.063, -0.051],
+                                                    support_offset_x=[0.009, 0.042, -0.012],
                                                     )
         return [first,second]
 
@@ -96,14 +95,15 @@ class PSF_Euclid:
 
     def optical_compounds_v5(self):
         '''
-        Closest model, using that secondary area is 30% of primary area.
-        Then secondary radius is 
+        Secondary radius is 11% of primary radius
         '''
         first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
-                                                    support_angle=(15, 255, 135), # clockwise starting from top 
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.r1,
+                                                    # secondary_radius=0.3*u.m,
+                                                    support_angle=(0, 240, 120), # clockwise starting from top 
                                                     support_width=[0.018, 0.018, 0.018],
-                                                    support_offset_x=[0.009, 0.042, -0.012],
+                                                    support_offset_x=[-0.062, 0., 0.03],
+                                                    support_offset_y=[-0.0, 0.063, -0.051],
                                                     )
         return [first,second]
     
@@ -145,7 +145,7 @@ class PSF_Euclid:
         osys = poppy.OpticalSystem()
         osys.add_pupil(ocomp)
         osys.add_detector(pixelscale=self.pix_scale, 
-                        fov_arcsec=20  # image plane coordinates in arcseconds
+                        fov_arcsec=9.6  # image plane coordinates in arcseconds
                         )
         return osys
 

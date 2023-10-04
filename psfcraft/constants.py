@@ -10,8 +10,9 @@ grism_rgs_cuts = [1250,1850] #nm
 
 # Telescope parameters
 telescope_focal_length = 24.5 # meters
-telescope_diameter = 1.2 # meters
-f_number = telescope_focal_length/telescope_diameter
+telescope_diameter_1 = 1.2 # meters
+telescope_diameter_2 = 0.398 # meters
+f_number = telescope_focal_length/telescope_diameter_1
 
 # Detector parameters
 detector_size = 2048 # pixels

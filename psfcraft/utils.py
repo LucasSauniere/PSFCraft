@@ -30,7 +30,9 @@ def planck_law_astropy(wav,T):
 
 
 
-#################################################################################################################
+############################### NOISE IMPLEMENTATION ##########################################
+
+
 def add_noise(img,SNR):
     # Calculate the signal power
     signal_power = np.sqrt(np.sum(img**2))

@@ -41,7 +41,22 @@ class PSF_Euclid:
         self.coefs = np.zeros(110)
 
 
-    def optical_compounds_v1(self):
+    def optical_compounds_v1(self,orientation='right'):
+        '''
+        Closest model, using that secondary area is 30% of primary area.
+        Taking primary radius as 0.6m, then secondary radius is 0.199 m
+
+        '''
+        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255)
+        first = poppy.CircularAperture(radius=self.r1)
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
+                                                    support_angle=angles, # clockwise starting from top 
+                                                    support_width=[0.018, 0.018, 0.018],
+                                                    # support_offset_x=[0.009, 0.042, -0.012],
+                                                    )
+        return [first,second]    
+    
+    def optical_compounds_v1_2(self):
         '''
         Closest model, using that secondary area is 30% of primary area.
         Taking primary radius as 0.6m, then secondary radius is 0.199 m

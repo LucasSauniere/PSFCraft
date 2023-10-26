@@ -45,9 +45,9 @@ class PSF_Euclid:
         '''
         Closest model, using that secondary area is 30% of primary area.
         Taking primary radius as 0.6m, then secondary radius is 0.199 m
-
+        There is a doubt about the orientation of the secondary mirror. By default stars diffraction spikes are directed to the right with the angles attribute.
         '''
-        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255)
+        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255) 
         first = poppy.CircularAperture(radius=self.r1)
         second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
                                                     support_angle=angles, # clockwise starting from top 

@@ -1,10 +1,11 @@
 
 import numpy as np 
-from netCDF4 import Dataset
 import os 
 import poppy
 
-from constants import telescope_diameter_1,telescope_diameter_2,detector_pixel_scale,telescope_focal_length,detector_size
+from . import constants as cst
+
+# telescope_diameter_1,telescope_diameter_2,detector_pixel_scale,telescope_focal_length,detector_size
 
 # path_datadec = os.environ['path_data']
 path_datadec = "/datadec/cppm/sauniere"
@@ -30,13 +31,14 @@ class PSF_Euclid:
     """
 
     def __init__(self):
-        self.D1 = telescope_diameter_1 #diameter of the primary mirror
-        self.D2 = telescope_diameter_2 #diameter of the secondary mirror
-        self.r1 = self.D1/2
-        self.r2 = self.D2/2
-        self.pix_scale = detector_pixel_scale #plate scale, 0.3 arcsec/pixel for NISP
-        self.f = telescope_focal_length  #effective focal length      
-        self.size = detector_size #size of detector in pixels
+
+        self.D1 = cst.DIAMETER_PRIMARY_MIRROR  # Diameter of the primary mirror
+        self.D2 = cst.DIAMETER_SECONDARY_MIRROR  # Diameter of the secondary mirror
+        self.r1 = self.D1 / 2
+        self.r2 = self.D2 / 2
+        self.pix_scale = cst.DETECTOR_PIXEL_SCALE  # Plate scale, 0.3 arcsec/pixel for NISP
+        self.f = cst.TELESCOPE_FOCAL_LENGTH  # Effective focal length
+        self.size = cst.DETECTOR_SIZE  # Size of the detector in pixels
         # self.fov = 3 #field of view in arcsec
         self.coefs = np.zeros(110)
 
@@ -122,38 +124,12 @@ class PSF_Euclid:
                                                     )
         return [first,second]
     
-    # def compute_optical_compound(self,add_wfe=True,osys_version="1"):
-    #     wfe = poppy.ZernikeWFE(radius=self.radius, coefficients=self.coefs)
-    #     list_optical_compounds = getattr(self,"optical_compounds_v"+osys_version)()
-    #     op_comp = poppy.CompoundAnalyticOptic( opticslist= list_optical_compounds+[wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # combine into one optic
-    #     return op_comp
     
-    # def compute_optical_system(self,add_wfe=True,osys_version="1"):
-    #     osys = poppy.OpticalSystem()
-    #     optical_compound = self.compute_optical_compound()
-    #     osys.add_pupil(optical_compound)
-    #     osys.add_detector(pixelscale=self.pix_scale, 
-    #                     fov_arcsec=1  # image plane coordinates in arcseconds
-    #                     )
-    #     return osys
 
-    # def compute_psf(self,wavelengths,add_wfe=True,osys_version="1"): #calculate the PSF
-    #     list_optical_compounds = getattr(self,"optical_compounds_v"+osys_version)()
-    #     osys = self.compute_optical_system(add_wfe,osys_version)
-
-    #     # psf , [aperture,wavefront,last] = osys.calc_psf(wavelength=WAVELENGTH, display=False,return_intermediates=True)
-    #     psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
-    #     # wavefront.normalize()
-    #     # wfe = wavefront.wfe
-    #     # self.wfe = wfe
-
-    #     return psf[0].data
-
-
-    def compute_ocomp(self,osys_version="1",add_wfe=True):
+    def compute_ocomp(self, osys_version="1", add_wfe=True):
         wfe = poppy.ZernikeWFE(radius=self.r1, coefficients=self.coefs)
-        list_optical_compounds = getattr(self,"optical_compounds_v"+osys_version)()
-        op_comp = poppy.CompoundAnalyticOptic( opticslist= list_optical_compounds+[wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # combine into one optic
+        list_optical_compounds = getattr(self, "optical_compounds_v" + osys_version)()
+        op_comp = poppy.CompoundAnalyticOptic(opticslist=list_optical_compounds + [wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # Combine into one optic
         return op_comp
          
     def compute_osys(self,ocomp):
@@ -164,13 +140,11 @@ class PSF_Euclid:
                         )
         return osys
 
-    def compute_psf(self,wavelengths,osys_version="1",add_wfe=True):
+    def compute_psf(self, wavelengths, osys_version="1", add_wfe=True):
         ocomp = self.compute_ocomp(osys_version,add_wfe)
         osys = self.compute_osys(ocomp)
         psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
         return psf
-
-    # def get_psf_data(self)
 
     def reset_coefs(self): #reset the coefficients to zero
         self.coefs = np.zeros(110)

@@ -1,26 +1,35 @@
 
 from astropy import units as u
 
-filter_Y_cuts = [950, 1212] #nm
-filter_J_cuts = [1168, 1567] #nm
-filter_H_cuts = [1522, 2021] #nm
+# General parameters
+# Could fill this with a config file or with another python package 
 
-grism_bgs_cuts = [920,1250] #nm
-grism_rgs_cuts = [1250,1850] #nm
+# Telescope optical parameters
+TELESCOPE_FOCAL_LENGTH = 24.5 # meters
+DIAMETER_PRIMARY_MIRROR = 1.2 # meters
+# Based on the following information :
+# Secondary mirror area is 11% of primary mirror area, 
+# which means that  
+# A2 = 0.11*A1 = pi*(D1/2)^2 = 0.11*pi*(1.2/2)^2 = 0.11*0.18^2 = 0.0031 m^2
+# Thus D2 = 2*sqrt(A2/pi) = 0.398 m
+DIAMETER_SECONDARY_MIRROR = 0.398 # meters
+f_number = TELESCOPE_FOCAL_LENGTH/DIAMETER_PRIMARY_MIRROR
 
-# Telescope parameters
-telescope_focal_length = 24.5 # meters
-telescope_diameter_1 = 1.2 # meters
-telescope_diameter_2 = 0.398 # meters
-f_number = telescope_focal_length/telescope_diameter_1
+# NISP optical parameters
+FILTER_Y_CUTS = [950, 1212] #nm
+FILTER_J_CUTS = [1168, 1567] #nm
+FILTER_H_CUTS = [1522, 2021] #nm
+
+GRISM_BGS_CUTS = [920,1250] #nm
+GRISM_RGS_CUTS = [1250,1850] #nm
 
 # Detector parameters
-detector_size = 2048 # pixels
-detector_pixel_size = 18 # microns
-detector_pixel_scale = 0.3 # arcsec/pixel
+DETECTOR_SIZE = 2048 # pixels
+DETECTOR_PIXEL_SIZE = 18 # microns
+DETECTOR_PIXEL_SCALE = 0.3 # arcsec/pixel
 
-
-spectral_types = ['O','B','A','F','G','K','M']
-average_temperatures = [40000,15000,8200,6600,5800,4300,3300] # In Kelvin
-average_radii = [16,7,3.5,2.1,1.2,0.8,0.4]
-fraction_main_sequence = [0.00003,0.12,0.61,3.,7.6,12.,76.] # From wikipedia
+# Stellar parameters
+STELLAR_SPECTRAL_TYPES = ['O','B','A','F','G','K','M']
+STELLAR_AVERAGE_TEMPERATURES = [40000,15000,8200,6600,5800,4300,3300] # In Kelvin
+STELLAR_AVERAGE_RADII = [16,7,3.5,2.1,1.2,0.8,0.4]
+STELLAR_FRACTION_MAIN_SEQUENCE = [0.00003,0.12,0.61,3.,7.6,12.,76.] # From wikipedia

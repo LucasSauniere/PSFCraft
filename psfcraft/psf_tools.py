@@ -3,7 +3,8 @@ import numpy as np
 import os 
 import poppy
 
-from . import constants as cst
+# from . import constants as cst
+import constants as cst
 
 # telescope_diameter_1,telescope_diameter_2,detector_pixel_scale,telescope_focal_length,detector_size
 
@@ -84,7 +85,6 @@ class PSF_Euclid:
     
     def optical_compounds_v3(self):
         '''
-        Simple model using no offset for the secondary and three supports
         '''
         first = poppy.CircularAperture(radius=self.r1)
         second = poppy.AsymmetricSecondaryObscuration(secondary_radius=30e-2*self.r1,

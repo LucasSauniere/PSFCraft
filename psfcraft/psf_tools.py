@@ -41,7 +41,7 @@ class PSF_Euclid:
         self.f = cst.TELESCOPE_FOCAL_LENGTH  # Effective focal length
         self.size = cst.DETECTOR_SIZE  # Size of the detector in pixels
         # self.fov = 3 #field of view in arcsec
-        self.coefs = np.zeros(110)
+        self.coefs = np.zeros(20)
 
 
     def optical_compounds_v1(self,orientation='right'):
@@ -130,21 +130,35 @@ class PSF_Euclid:
         wfe = poppy.ZernikeWFE(radius=self.r1, coefficients=self.coefs)
         list_optical_compounds = getattr(self, "optical_compounds_v" + osys_version)()
         op_comp = poppy.CompoundAnalyticOptic(opticslist=list_optical_compounds + [wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # Combine into one optic
-        return op_comp
+        self.op_comp = op_comp #save the optical compounds
+        # return op_comp
          
-    def compute_osys(self,ocomp):
+    def compute_osys(self):
         osys = poppy.OpticalSystem()
-        osys.add_pupil(ocomp)
+        osys.add_pupil(self.op_comp)
         osys.add_detector(pixelscale=self.pix_scale, 
-                        fov_arcsec=9.6  # image plane coordinates in arcseconds
+                        # fov_arcsec=9.6  # image plane coordinates in arcseconds
+                        fov_arcsec=4.8  # image plane coordinates in arcseconds
                         )
-        return osys
+        self.osys = osys #save the optical system
+        # return osys
 
-    def compute_psf(self, wavelengths, osys_version="1", add_wfe=True):
+    def compute_psf(self, wavelengths):
+        """
+        Computes PSF from current state of the object.
+        """
+        psf = self.osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
+        self.psf = psf #save the psf
+        # return psf
+
+    def compute_psf_v2(self, wavelengths, osys_version="1", add_wfe=True):
+        """
+        Computes PSF from scratch recomputing each function.
+        """
         ocomp = self.compute_ocomp(osys_version,add_wfe)
         osys = self.compute_osys(ocomp)
         psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
-        return psf
+        self.psf = psf #save the psf
 
     def reset_coefs(self): #reset the coefficients to zero
         self.coefs = np.zeros(110)
@@ -168,18 +182,7 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
     return coefficients
 
 
-def starmap_func(calc_psf_name , size_psf , wfe_budget, coefs_list):
-    obj = PSF_Euclid()
-    obj.size = size_psf
-    obj.coefs = coefs_list
-    psf = obj.PSF()
-    J = len(wfe_budget)
-    coefficients = obj.coefs[:J]
-    # obj.reset_coefs()
-    return coefficients,psf
 
-def starmap_func_star(args):
-    return starmap_func(*args)
 
 
 

@@ -2,6 +2,7 @@
 
 
 from psf_tools import PSF_Euclid , generate_coefficients
+from utils import path_data
 import numpy as np ; import os
 from multiprocessing import Pool, cpu_count
 
@@ -14,7 +15,7 @@ def starmap_func( size_psf , coefs_list, source):
     obj.coefs[:max_J] = coefs_list
     obj.compute_ocomp(add_wfe=True)
     obj.compute_osys()
-    obj.compute_psf(source)
+    obj.compute_psf(source)M
     psf = obj.psf[0].data
     coefficients = obj.coefs[:max_J]
     return coefficients,psf
@@ -29,12 +30,14 @@ class PSF_Generator :
     """
     def __init__(self, size_psf, wfe_budget,source,N_psfs):
         # self.obj = PSF_Euclid()
-        self.path = os.path.join(path,subfolder_data)
+        self.path = path_data
         self.wfe_budget = wfe_budget # Should be given in nanometers
         self.size_psf = size_psf
         self.max_J = len(wfe_budget)
         self.source = source
         self.N_psfs = N_psfs
+
+        self.type_source = "polychromatic" if type(source) == str else "monochromatic"
         self.filename_psfs = "PSFCraft_monochromatic_"+str(N_psfs)+\
             "_psfs_"+str(self.size_psf)+"x"+str(self.size_psf)+"_J"+str(self.max_J)
 
@@ -68,14 +71,13 @@ class PSF_Generator :
                 for i,result in enumerate(results):
                     all_weights[i] , all_psfs[i] = result
 
-            full_filename_psfs = os.path.join(path,subfolder_data,self.filename_psfs+".npz")
+            full_filename_psfs = os.path.join(path_data,self.filename_psfs+".npz")
 
-            np.savez(full_filename_psfs, data_3d=all_psfs, data_2d=all_weights)
+            np.savez(full_filename_psfs, psfs=all_psfs, weights=all_weights)
 
         else : 
             print("Can't write in the BDD, it already exists.")
             exit()
-        # pass
 
         # def get_random(self):
     #     coefs = generate_coefficients(self.wfe_budget, sec_factor=1.0)
@@ -96,7 +98,6 @@ class PSF_Generator :
     #             all_weights[i] , all_psfs[i] = result
     #     pass
 
-
     # def save_psfs(self,psfs):
     #     self.all_psfs
     #     filename_psfs = "psfs"
@@ -104,15 +105,13 @@ class PSF_Generator :
     #     np.save(os.path.join(path,subfolder_data,filename_psfs+".npy"),psfs)
     #     pass
 
-
-path = "/datadec/cppm/sauniere/"
-subfolder_data = "BDD/poly_order/zernike"
-subfolder_models = "Models/poly/zern"
-
 size_psf = 32
 wfe_budget = [0, 100,100, 50,50,50, 36,36,36,36]
-num_psfs = int(1e2)
-source = 2e6 # wavelength in nm, monochromatic
+num_psfs = int(1e5)
 
-gen = PSF_Generator(size_psf = size_psf, wfe_budget = wfe_budget, source = source, N_psfs = num_psfs)
-gen.write_database()
+
+source = 2e-6 # wavelength in nm, monochromatic
+source = 'random_uniform' # all spectral types with equal probability
+
+# gen = PSF_Generator(size_psf = size_psf, wfe_budget = wfe_budget, source = source, N_psfs = num_psfs)
+# gen.write_database()

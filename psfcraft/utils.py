@@ -1,4 +1,16 @@
 
+
+############################### USUAL PATHS ##########################################
+import os
+path = "/datadec/cppm/sauniere/"
+subfolder_data = "BDD/poly_order/zernike"
+subfolder_models = "Models/poly/zern"
+path_data = os.path.join(path,subfolder_data)
+path_models = os.path.join(path,subfolder_models)
+
+
+############################### STARS SIMULATION ##########################################
+
 import numpy as np
 
 from astropy import units as u

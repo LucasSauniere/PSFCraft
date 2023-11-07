@@ -15,7 +15,7 @@ def starmap_func( size_psf , coefs_list, source):
     obj.coefs[:max_J] = coefs_list
     obj.compute_ocomp(add_wfe=True)
     obj.compute_osys()
-    obj.compute_psf(source)M
+    obj.compute_psf(source)
     psf = obj.psf[0].data
     coefficients = obj.coefs[:max_J]
     return coefficients,psf

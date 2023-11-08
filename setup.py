@@ -1,0 +1,14 @@
+from setuptools import setup 
+  
+setup( 
+    name='psfcraft', 
+    version='0.1', 
+    description='A Python package to generate PSFs', 
+    author='Lucas Sauniere', 
+    author_email='sauniere@cppm.in2p3.fr', 
+    packages=['psfcraft'], 
+    install_requires=[ 
+        'numpy', 
+        'pandas', 
+    ], 
+) 

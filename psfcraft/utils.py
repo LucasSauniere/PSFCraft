@@ -1,12 +1,28 @@
 
 
 ############################### USUAL PATHS ##########################################
+
 import os
 path = "/datadec/cppm/sauniere/"
 subfolder_data = "BDD/poly_order/zernike"
 subfolder_models = "Models/poly/zern"
 path_data = os.path.join(path,subfolder_data)
 path_models = os.path.join(path,subfolder_models)
+
+
+############################### DATASET TOOLS ##########################################
+
+def list_datasets():
+    """
+    List all the datasets in the BDD that were created with PSFCraft.
+    """
+    import os
+    path = "/datadec/cppm/sauniere/"
+    subfolder_data = "BDD/poly_order/zernike"
+    path_data = os.path.join(path,subfolder_data)
+    datasets = [res for res in os.listdir(path_data) if 'PSFCraft' in res]
+    return datasets
+
 
 
 ############################### STARS SIMULATION ##########################################
@@ -38,7 +54,6 @@ def planck_law_astropy(wav,T):
     """
     bb = models.BlackBody(temperature=T*u.K)
     return bb(wav * u.m) 
-
 
 
 

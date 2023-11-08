@@ -1,0 +1,6 @@
+Metadata-Version: 2.1
+Name: psfcraft
+Version: 0.1
+Summary: A Python package to generate PSFs
+Author: Lucas Sauniere
+Author-email: sauniere@cppm.in2p3.fr

@@ -1,7 +1,7 @@
 
 import poppy
 from astropy import units as u
-from constants import filter_Y_cuts, filter_J_cuts, filter_H_cuts, grism_bgs_cuts, grism_rgs_cuts
+from .constants import FILTER_Y_CUTS, FILTER_J_CUTS, FILTER_H_CUTS, GRISM_BGS_CUTS, GRISM_RGS_CUTS
 
 def other_function(x,y, wavelength, optic):
     # do stuff
@@ -95,12 +95,12 @@ class EuclidInstrument(poppy.Instrument):
     def _getFilterList(self):
         filter_list = {
             'VIS': [550, 950],  # Define the VIS filter with lower and upper wavelengths in nm
-            'Y': [filter_Y_cuts[0], filter_Y_cuts[1]],  # Use the provided Y filter bounds
-            'J': [filter_J_cuts[0], filter_J_cuts[1]],  # Use the provided J filter bounds
-            'H': [filter_H_cuts[0], filter_H_cuts[1]],  # Use the provided H filter bounds
-            'BGS': [grism_bgs_cuts[0], grism_bgs_cuts[1]],  # Use the provided BGS filter bounds
-            'RGS': [grism_rgs_cuts[0], grism_rgs_cuts[1]]   # Use the provided RGS filter bounds
-        }
+            'Y': [FILTER_Y_CUTS[0], FILTER_Y_CUTS[1]],  # Use the provided Y filter bounds
+            'J': [FILTER_J_CUTS[0], FILTER_J_CUTS[1]],  # Use the provided J filter bounds
+            'H': [FILTER_H_CUTS[0], FILTER_H_CUTS[1]],  # Use the provided H filter bounds
+            'BGS': [GRISM_BGS_CUTS[0], GRISM_BGS_CUTS[1]],  # Use the provided BGS filter bounds
+            'RGS': [GRISM_RGS_CUTS[0], GRISM_RGS_CUTS[1]]   # Use the provided RGS filter bounds
+        }, 
         return filter_list
 
     def calc_psf(self, filter_name=None, **kwargs):

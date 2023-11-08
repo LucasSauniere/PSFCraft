@@ -9,8 +9,8 @@ import constants as cst
 # telescope_diameter_1,telescope_diameter_2,detector_pixel_scale,telescope_focal_length,detector_size
 
 # path_datadec = os.environ['path_data']
-path_datadec = "/datadec/cppm/sauniere"
-path_bdd = os.path.join(path_datadec,'BDD')
+# path_datadec = "/datadec/cppm/sauniere"
+# path_bdd = os.path.join(path_datadec,'BDD')
 
 poppy.conf.use_multiprocessing = True
 poppy.conf.use_fftw = False

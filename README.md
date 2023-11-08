@@ -1,28 +1,36 @@
 # PSFCraft
 
 
+# psfcraft: Python Module for Point Spread Function (PSF) Manipulation
 
-## Getting started
+## Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) manipulation and analysis. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfcraft provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize PSFs for various applications.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+<!-- ![image info](images/image.png) -->
 
-## Add your files
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Features
 
-```
-cd existing_repo
-git remote add origin https://gitlab.in2p3.fr/sauniere/psfcraft.git
-git branch -M main
-git push -uf origin main
-```
+- **PSF Generation**: Create accurate PSFs for optical systems with various apertures, wavelengths, and aberrations.
 
-## Integrate with your tools
+- **Aberration Modeling**: Implement optical aberrations using Zernike polynomials, making it ideal for simulating real-world optical systems.
 
-- [ ] [Set up project integrations](https://gitlab.in2p3.fr/sauniere/psfcraft/-/settings/integrations)
+- **Image Analysis**: Analyze PSFs, including calculating resolution, contrast, and other image quality metrics.
+
+- **Noise Modeling**: Add noise to simulate the effects of noise in optical imaging, making your simulations more realistic.
+
+- **Customization**: Tweak PSF parameters to match your specific requirements, allowing for a wide range of applications.
+
+- **Vignetting and Centering Analysis**: Study and correct vignetting effects and optical system centering using real mission data.
+
+## Getting Started
+
+To get started with **psfcraft**, you can install it using `pip`:
+
+```bash
+pip install psfcraft
+````
 
 ## Collaborate with your team
 
@@ -90,3 +98,4 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+

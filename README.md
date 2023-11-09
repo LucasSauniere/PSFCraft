@@ -1,14 +1,10 @@
-# PSFCraft
-
-
-# psfcraft: Python Module for Point Spread Function (PSF) Simulation
+# PSFCraft : Python Module for Point Spread Function (PSF) Simulation
 
 ## Overview
 
-**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) manipulation and analysis. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfcraft provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize PSFs for various applications.
+**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) simulation and analysis. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfcraft provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize PSFs for various applications.
 
-![image info](images/Zernike_PSF_Pyramid.png)
-
+![image info](images/Zernike_PSF_Line.png)
 
 ## Features
 

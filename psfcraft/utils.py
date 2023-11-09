@@ -49,11 +49,30 @@ def planck_law_scratch(wav,T):
 
 def planck_law_astropy(wav,T):
     """
-    Compute the Spectral radiance of a black body using Planck's law for a given temperature T with astropy package
+    Computes the Spectral radiance of a black body using Planck's law for a given temperature T with astropy package
     Returns the radiance in erg / (Hz s sr cm2)
     """
     bb = models.BlackBody(temperature=T*u.K)
     return bb(wav * u.m) 
+
+from .constants import FILTER_Y_CUTS,FILTER_J_CUTS,FILTER_H_CUTS
+
+def generate_star_spectrum(filter,T,sampling=10):
+    '''
+    Computes the flux of a star for a given filter and temperature.
+        - filter : Y,J,H
+        - T : temperature in Kelvin
+        FILTER_Y_CUTS,FILTER_J_CUTS,FILTER_H_CUTS
+
+    The sampling is nothing more than the interval between wavelengths in nm.
+    Returns the spectrum in units of erg / (Hz s sr cm2)
+    '''
+    import constants as csts
+    filter = getattr(csts,'FILTER_'+str(filter).upper()+'_CUTS')
+    print(filter)
+    # spectrum = planck_law_astropy(np.linspace(filter[0],filter[1],sampling),T)
+    spectrum = 0
+    return spectrum
 
 
 

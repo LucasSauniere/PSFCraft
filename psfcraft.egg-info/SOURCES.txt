@@ -2,10 +2,14 @@ Euclid_Optics.png
 README.md
 requirements.txt
 setup.py
+images/Zernike_PSF_Line.png
+images/Zernike_PSF_Pyramid.png
 notebooks/First_trainings.ipynb
 notebooks/Instrument_Poppy.ipynb
 notebooks/Optical_system_choice.ipynb
 notebooks/Tests.ipynb
+notebooks/__init__.py
+notebooks/__pycache__/__init__.cpython-39.pyc
 psfcraft/__init__.py
 psfcraft/constants.py
 psfcraft/detectors.py
@@ -22,7 +26,9 @@ psfcraft.egg-info/SOURCES.txt
 psfcraft.egg-info/dependency_links.txt
 psfcraft.egg-info/requires.txt
 psfcraft.egg-info/top_level.txt
+psfcraft/__pycache__/__init__.cpython-39.pyc
 psfcraft/__pycache__/constants.cpython-39.pyc
+psfcraft/__pycache__/optics_poppy.cpython-39.pyc
 psfcraft/__pycache__/psf_generator.cpython-39.pyc
 psfcraft/__pycache__/psf_tools.cpython-39.pyc
 psfcraft/__pycache__/utils.cpython-39.pyc

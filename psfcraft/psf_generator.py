@@ -9,8 +9,8 @@ from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
 
 def starmap_func( size_psf , coefs_list, source):
-    obj = PSF_Euclid()
-    max_J = len(wfe_budget)
+    obj = PSF_Euclid(fov_pixels=size_psf)
+    max_J = len(coefs_list)
     # obj.size = size_psf
     obj.coefs[:max_J] = coefs_list
     obj.compute_ocomp(add_wfe=True)

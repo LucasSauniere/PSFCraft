@@ -16,22 +16,16 @@ poppy.conf.use_multiprocessing = True
 poppy.conf.use_fftw = False
 
 class PSF_Euclid:
-    # def __init__(self):
-    #     self.D = 140 #diameter of the aperture
-    #     self.pix = 0.3 #plate scale, 0.3 arcsec/pixel for NISP
-    #     self.f = 4125.3  #effective focal length      
-    #     self.size = 128 #size of detector in pixels
-    #     self.coefs = np.zeros(110)
 
     """
     This class is used to generate a PSF for the Euclid telescope.
     The PSF is calculated using the POPPY package.
     The optical system is defined in the optical_system() method.
-    The PSF is calculated using the calc_psf() method.
+    The PSF is calculated using the compute_psf() method.
     The coefficients of the Zernike polynomials are defined in the coefs attribute.    
     """
 
-    def __init__(self):
+    def __init__(self,fov_pixels=32):
 
         self.D1 = cst.DIAMETER_PRIMARY_MIRROR  # Diameter of the primary mirror
         self.D2 = cst.DIAMETER_SECONDARY_MIRROR  # Diameter of the secondary mirror
@@ -40,6 +34,7 @@ class PSF_Euclid:
         self.pix_scale = cst.DETECTOR_PIXEL_SCALE  # Plate scale, 0.3 arcsec/pixel for NISP
         self.f = cst.TELESCOPE_FOCAL_LENGTH  # Effective focal length
         self.size = cst.DETECTOR_SIZE  # Size of the detector in pixels
+        self.fov = fov_pixels * self.pix_scale/2  # Field of view in pixels
         # self.fov = 3 #field of view in arcsec
         self.coefs = np.zeros(20)
 
@@ -138,7 +133,7 @@ class PSF_Euclid:
         osys.add_pupil(self.op_comp)
         osys.add_detector(pixelscale=self.pix_scale, 
                         # fov_arcsec=9.6  # image plane coordinates in arcseconds
-                        fov_arcsec=4.8  # image plane coordinates in arcseconds
+                        fov_arcsec= self.fov #
                         )
         self.osys = osys #save the optical system
         # return osys

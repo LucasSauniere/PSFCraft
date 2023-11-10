@@ -100,3 +100,29 @@ def arrs_add_noise(arrays,SNR):
     for i in range(arrays.shape[0]):
         noisy_arrays[i] = add_noise(arrays[i],SNR)
     return(noisy_arrays)
+
+############################### ZERNIKE POLYNOMIALS VOCABULARY ##########################################
+
+# List given with the Noll index order of the aberrations names
+list_aberrations = ['piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma', 'vertical trefoil', 
+                    'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism', 'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 
+                    'horizontal secondary coma', 'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
+                    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil', 'vertical secondary quadrafoil', 
+                    'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil', 'horizontal tertiary trefoil', 
+                    'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism', 'horizontal quaternary coma', 
+                    'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil', 'quaternary spherical']
+list_aberrations = [aberration.title() for aberration in list_aberrations][1:]
+
+def synth_aberration(aberration):
+    aberration = aberration.replace('Vertical','V.').replace('Horizontal','H.').replace('Oblique','Ob.')
+    aberration = aberration.replace('Primary','1st').replace('Secondary','2nd').replace('Tertiary','3rd').replace('Quaternary','4th')
+    aberration = aberration.replace('Astigmatism','Astig.').replace('Coma','Coma').replace('Trefoil','Trefoil').replace('Spherical','Sph.').replace('Quadrafoil','Quadrafoil')
+    return aberration
+
+list_aberrations_short = [synth_aberration(abb) for abb in list_aberrations]
+
+
+
+############################### GRAPHICS ##########################################
+
+

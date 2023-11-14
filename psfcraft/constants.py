@@ -20,13 +20,15 @@ FILTER_Y_CUTS = [950, 1212] #nm
 FILTER_J_CUTS = [1168, 1567] #nm
 FILTER_H_CUTS = [1522, 2021] #nm
 
-GRISM_BGS_CUTS = [920,1250] #nm
-GRISM_RGS_CUTS = [1250,1850] #nm
+GRISM_BGS_CUTS_WO = [880,1366] #nm, FWHM without dichroic
+GRISM_BGS_CUTS = [926,1366] #nm, FWHM with dichroic
+GRISM_RGS_CUTS = [1206,1892] #nm
 
-# Detector parameters
+# Detector parameters : 
 DETECTOR_SIZE = 2048 # pixels
-DETECTOR_PIXEL_SIZE = 18 # microns
-DETECTOR_PIXEL_SCALE = 0.3 # arcsec/pixel
+# subject to temperature on flight
+DETECTOR_PIXEL_SIZE = 17.98 # microns
+DETECTOR_PIXEL_SCALE = 0.298 # arcsec/pixel
 
 # Stellar parameters
 STELLAR_SPECTRAL_TYPES = ['O','B','A','F','G','K','M']

@@ -63,16 +63,19 @@ def generate_star_spectrum(filter_name,T,sampling=50):
     Computes the flux of a star for a given filter and temperature.
         - filter_name : Y,J,H
         - T : temperature in Kelvin
-        - sampling : sampling of the spectrum in nm
+        # - sampling : sampling of the spectrum in nm
 
     The sampling is nothing more than the interval between wavelengths in nm.
-    Returns the spectrum in units of erg / (Hz s sr cm2)
+    Returns the wavelengths (in meters) and spectrum in units of erg / (Hz s sr cm2)
     '''
     import psfcraft.constants as csts
     filter_bounds = getattr(csts,'FILTER_'+str(filter_name).upper()+'_CUTS')
-    # print(filter_bounds)
-    spectrum = planck_law_astropy(np.arange(filter_bounds[0],filter_bounds[1],sampling),T)
-    return spectrum
+    lam_inf , lam_sup = filter_bounds[0]*1e-9 , filter_bounds[1]*1e-9
+    # print(lam_inf , lam_sup)
+    wavs = np.arange(lam_inf , lam_sup,sampling*1e-9)
+    # print(wavs)
+    spectrum = planck_law_astropy(wavs,T)
+    return wavs,spectrum
 
 
 
@@ -124,5 +127,10 @@ list_aberrations_short = [synth_aberration(abb) for abb in list_aberrations]
 
 
 ############################### GRAPHICS ##########################################
+
+
+import matplotlib.pyplot as plt
+import matplotlib.colors as colors
+import matplotlib.cm as cmx
 
 

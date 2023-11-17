@@ -4,11 +4,13 @@ requirements.txt
 setup.py
 images/Zernike_PSF_Line.png
 images/Zernike_PSF_Pyramid.png
+notebooks/EncircledEnergy_Study.ipynb
 notebooks/First_trainings.ipynb
 notebooks/Instrument_Poppy.ipynb
 notebooks/Optical_system_choice.ipynb
 notebooks/Tests.ipynb
 notebooks/__init__.py
+notebooks/test_predictions.png
 notebooks/__pycache__/__init__.cpython-39.pyc
 psfcraft/__init__.py
 psfcraft/constants.py

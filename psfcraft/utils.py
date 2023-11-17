@@ -79,6 +79,8 @@ def generate_star_spectrum(filter_name,T,sampling=50):
 
 
 
+
+
 ############################### NOISE IMPLEMENTATION ##########################################
 
 

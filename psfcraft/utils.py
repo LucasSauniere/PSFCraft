@@ -78,6 +78,14 @@ def generate_star_spectrum(filter_name,T,sampling=50):
     return wavs,spectrum
 
 
+def generate_random_star_spectrum(filter_name,star_type,sampling=50):
+    import psfcraft.constants as csts
+    import random
+    
+    spec = generate_star_spectrum(filter_name,random.choice(csts.STELLAR_AVERAGE_TEMPERATURES),sampling=sampling)
+
+
+    return True
 
 
 

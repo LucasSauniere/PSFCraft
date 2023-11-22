@@ -28,7 +28,7 @@ class PSF_Generator :
     """
     N_psfs : Number of PSFs to generate
     """
-    def __init__(self, size_psf, wfe_budget,source,N_psfs):
+    def __init__(self, size_psf, wfe_budget,source,N_psfs,sampling_wl=None):
         # self.obj = PSF_Euclid()
         self.path = path_data
         self.wfe_budget = wfe_budget # Should be given in nanometers
@@ -36,12 +36,24 @@ class PSF_Generator :
         self.max_J = len(wfe_budget)
         self.source = source
         self.N_psfs = N_psfs
+        self.sampling_wl = sampling_wl # nm
 
-        self.type_source = "polychromatic" if type(source) == str else "monochromatic"
-        self.filename_psfs = "PSFCraft_monochromatic_"+str(N_psfs)+\
-            "_psfs_"+str(self.size_psf)+"x"+str(self.size_psf)+"_J"+str(self.max_J)
+        # self.type_source = "polychromatic" if type(source) == str else "monochromatic"
+        # self.filename_psfs = "PSFCraft_monochromatic_"+str(N_psfs)+\
+        #     "_psfs_"+str(self.size_psf)+"x"+str(self.size_psf)+"_J"+str(self.max_J)
 
         # pass
+
+        self.filename_psfs =  "N" + str(self.size_psf) 
+        self.filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','')
+                        
+        self.filename_psfs += "_ChP" if type(self.source) == str else '_ChM'
+
+        self.filename_psfs += "_J" + str(self.j_max)
+                        
+        self.filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" if type(self.source) == str else ""
+
+        self.filename_psfs += ".nc"
 
     def existing_file(self):
         res = False

@@ -121,9 +121,9 @@ class PSF_Euclid:
     
     
 
-    def compute_ocomp(self, osys_version="1", add_wfe=True):
+    def compute_ocomp(self, osys_version="v1", add_wfe=True):
         wfe = poppy.ZernikeWFE(radius=self.r1, coefficients=self.coefs)
-        list_optical_compounds = getattr(self, "optical_compounds_v" + osys_version)()
+        list_optical_compounds = getattr(self, "optical_compounds_" + osys_version)()
         op_comp = poppy.CompoundAnalyticOptic(opticslist=list_optical_compounds + [wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # Combine into one optic
         self.op_comp = op_comp #save the optical compounds
         # return op_comp

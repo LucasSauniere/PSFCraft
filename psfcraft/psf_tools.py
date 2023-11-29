@@ -115,9 +115,9 @@ class PSF_Euclid:
     
     
 
-    def compute_ocomp(self, osys_version="v1", add_wfe=True):
+    def compute_ocomp(self, osys_version="1", add_wfe=True):
         wfe = poppy.ZernikeWFE(radius=self.r1, coefficients=self.coefs)
-        list_optical_compounds = getattr(self, "optical_compounds_" + osys_version)()
+        list_optical_compounds = getattr(self, "optical_compounds_v" + osys_version)()
         op_comp = poppy.CompoundAnalyticOptic(opticslist=list_optical_compounds + [wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # Combine into one optic
         self.op_comp = op_comp #save the optical compounds
         # return op_comp
@@ -177,7 +177,12 @@ import h5py
 
 from tqdm import tqdm
 
-def psf_computation( size_psf , coefs_list, source, optics_version ):
+def psf_computation( 
+        size_psf , 
+        coefs_list, 
+        source, 
+        optics_version 
+        ):
     """
     This function computes the PSF for a given set of Zernike coefficients.
     It is used in the PSF_Generator class.
@@ -200,7 +205,13 @@ def psf_computation_parallel(args):
     """
     return psf_computation(*args)
 
-from psfcraft.utils import path_data
+from psfcraft.utils import path
+
+def get_path_data(optics_name):
+    """
+    Returns the path to the data folder for the given optical system.
+    """
+    return os.path.join(path,optics_name,'Datasets')
 
 class PSF_Generator : 
     """
@@ -244,19 +255,24 @@ class PSF_Generator :
     OPTICS_NAME_DEFAULT = 'Euclid'
     OPTICS_VERSION_DEFAULT = 'v1'
 
+    SIZE_PSF = 32
+    N_PSFS = int(1e5)
+    WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
+
     SOURCE_DEFAULT = 2e-6
+    CHROMATISM = 'mono'
+    
     FILTER_DEFAULT = None
     SAMPLING_WL_DEFAULT = None
 
-    CHROMATISM = 'mono'
 
     def __init__(self, 
                 optics_name = OPTICS_NAME_DEFAULT,
                 optics_version = OPTICS_VERSION_DEFAULT,
 
-                size_psf = 32,
-                N_psfs = 1e2,
-                wfe_budget = [0, 100,100, 50,50,50],
+                size_psf = SIZE_PSF,
+                N_psfs = N_PSFS,
+                wfe_budget = WFE_BUDGET,
                 
                 source = SOURCE_DEFAULT, 
                 chromatism = CHROMATISM,
@@ -266,13 +282,14 @@ class PSF_Generator :
                 
                 ):
 
-        self.path = path_data
 
         self.optics_name = optics_name
         self.optics_version = optics_version
 
-        self.size_psf = size_psf
-        self.N_psfs = N_psfs
+        self.path = get_path_data(self.optics_name)
+
+        self.size_psf = int(size_psf)
+        self.N_psfs = int(N_psfs)
         self.wfe_budget = wfe_budget # Should be given in nanometers
         self.N_orders = len(wfe_budget) # Number of Zernike coefficients but also the maximum order of Zernike polynomials in Noll's indexation.
 
@@ -283,19 +300,23 @@ class PSF_Generator :
         self.chromatism = chromatism
         if self.chromatism == 'poly':
             self.sampling_wl = sampling_wl
+        else : 
+            self.source = float(self.source)
             
         # print(self.chromatism)
         # Name of the file containing the PSFs
         self.filename_psfs = None
-        self.filename_psfs = "PSFs_" + self.optics_version # Name of the optical version, by default Euclid
-        self.filename_psfs +=  "N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
+        self.filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
+        self.filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
         self.filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
         self.filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
         self.filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
         
         if self.chromatism == 'poly':
             self.filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
-
+        else : 
+            wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
+            self.filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
 
     def existing_file(self):
         print("\n\n")
@@ -338,27 +359,34 @@ class PSF_Generator :
     def write_database_hdf(self):
         if not(self.existing_file()):
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_weights = np.zeros([self.N_psfs,self.max_J])
+            all_weights = np.zeros([self.N_psfs,self.N_orders])
 
-            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_version) for _ in range(self.N_psfs)]
+
             with Pool(cpu_count()-1) as pool :
                 results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
 
                 for i,result in enumerate(results):
                     all_weights[i] , all_psfs[i] = result
 
-            full_filename_psfs = os.path.join(path_data,self.filename_psfs+ ".hdf5")
+            full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
 
             self.spectral_types = None # To implement
 
-            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source, self.optics_version )
+            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source, self.optics_version )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
+            
+            # print('type psf no aberration : ',type(psf_wo_aberration))
             # Need to save this psf_wo_aberration in the hdf file
-            print("Computation finished !")
+            print("\nComputation finished !")
             print("Saving the PSFs in ",full_filename_psfs)
 
             with h5py.File(full_filename_psfs, 'w') as hf:
                 # Creating metadata group
                 metadata_group = hf.create_group("METADATA")
+                metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
+
                 metadata_group.create_dataset('size_psf', data=self.size_psf)
                 metadata_group['size_psf'].attrs['unit'] = 'pixels'
 
@@ -400,89 +428,72 @@ class PSF_Generator :
                     unitary_group = hf.create_group("UNITARY")
                     unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
                     unitary_group.create_dataset('spectral_types', data=self.spectral_types)
-                
-            print("Computation finished!")
-            print("Saving the PSFs in", full_filename_psfs)
 
-
-                # # Creating groups and datasets
-                # # Creating metadata group
-                # metadata_group = hf.create_group("METADATA")
-                # metadata_group.create_dataset('PSF_attributes', data=None)
-
-                # metadata_group['size_psf'].attrs['unit'] = 'pixels'
-                # metadata_group['n_orders'].attrs['unit'] = 'Noll index'
-
-                # metadata_group.create_dataset('size_psf', data=self.size_psf)
-                # metadata_group['size_psf'].attrs['unit'] = 'pixels'
-
-                # metadata_group.create_dataset('n_orders', data=self.n_orders)
-                # metadata_group['n_orders'].attrs['unit'] = 'Noll index'
-
-                # metadata_group.create_dataset('n_psfs', data=self.n_psfs)
-                
-                # metadata_group.create_dataset('max_J', data=self.max_J)
-                # metadata_group['max_J'].attrs['unit'] = 'Noll index'
-
-                # metadata_group.create_dataset('n_weights', data=self.n_weights)
-                # metadata_group['n_weights'].attrs['unit'] = 'Noll index'
-                # metadata_group.create_dataset('wfe_budget', data=self.n_weights)
-
-                # if self.chromatism == 'poly':
-                #     metadata_group.create_dataset('sampling_wl', data=self.sampling_wl)
-                #     # If the sampling is non-linear, we save the wavelengths of the source
-                #     if type(self.sampling_wl)=='non-linear':
-                #         metadata_group.create_dataset('wavelengths_source', data=self.source_wavelength)
-                #     metadata_group.create_dataset('spectral_types', data=self.spectral_types)
-
-                # else : 
-                #     metadata_group.create_dataset('wavelength', data=self.source_wavelength)
-
-                # # Creating data group
-                # data_group = hf.create_group("DATA")
-                # data_group.create_dataset('all_psfs', shape=all_psfs.shape,data=all_psfs)
-                # data_group.create_dataset('all_weights', shape=all_weights.shape,data=all_weights)
-
-                # # Creating unitary group that contains all the information concerning each PSF
-                # unitary_group = hf.create_group("UNITARY")
-                
-
-                # if self.chromatism == 'poly':
-                #     unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
-                #     unitary_group.create_dataset('spectral_types', data=self.spectral_types)
-
-
-
-            # # Creating dimension
-            # dim_J = ncfile.createDimension('n_orders', n_orders )     # number of orders of Zernike polynomials (given as j Noll index)
-            # dim_psfs = ncfile.createDimension('n_psfs', n_psfs)    # number of psfs for polyorder
-            # dim_maxJ = ncfile.createDimension('max_J', max_J )     # number of orders of Zernike polynomials (given as j Noll index)
-            # dim_weights = ncfile.createDimension('n_weights', n_weights)    # longitude axis
-            # dim_pic = ncfile.createDimension('size_pic', self.size_psf) # size of the picture
-            # dim_none = ncfile.createDimension('dim_none', None) # unlimited axis (can be appended to).
-
-            # # ncfile.title = 'PSF_DBW_test'
-            # ncfile.institution = 'CPPM'
-            # ncfile.source = 'Python'
-            # ncfile.computer = 'Poppy'
-            # ncfile.min_J = str(mini_J)
-            # ncfile.max_J = str(max_J)
-            # ncfile.budget = str(wfe_budget)
-     
-
+            print("\nDataset successfully saved !\n")
         else : 
             print("Can't write in the BDD, it already exists.")
             exit()
 
 
+class PSF_Reader: # Written by Copilot 
+    """
+    This class is used to read the PSFs from a file.
+    """
 
+    def __init__(self, filename_psfs):
+        self.filename_psfs = filename_psfs
+        optics_name = filename_psfs.split("_")[0]
+        self.filepath = os.path.join(get_path_data(optics_name),filename_psfs)
+        if not os.path.exists(self.filepath):
+            raise FileNotFoundError(f"File not found: {self.filepath}")
+        self.file = h5py.File(self.filepath, 'r')
 
+        self.size_psf = self.file['METADATA']['size_psf'][()]
+        self.N_orders = self.file['METADATA']['n_orders'][()]
+        self.N_psfs = self.file['METADATA']['n_psfs'][()]
+        self.max_J = self.file['METADATA']['max_J'][()]
+        self.wfe_budget = self.file['METADATA']['wfe_budget'][()]
+        self.chromatism = self.file['METADATA']['chromatism'][()]
 
+        if self.chromatism == 'poly':
+            self.sampling_wl = self.file['METADATA']['sampling_wl'][()]
+            self.spectral_types = self.file['METADATA']['spectral_types'][()]
+        else:
+            self.source = self.file['METADATA']['wavelength'][()]
 
+        self.all_psfs = self.file['DATA']['all_psfs'][()]
+        self.all_weights = self.file['DATA']['all_weights'][()]
 
+        self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]
 
+    def get_psf(self, index):
+        """
+        Returns the PSF at the given index.
+        """
+        return self.all_psfs[index]
 
+    def get_weight(self, index):
+        """
+        Returns the weight at the given index.
+        """
+        return self.all_weights[index]
 
+    def get_psf_wo_aberration(self):
+        """
+        Returns the PSF without aberration.
+        """
+        return self.psf_wo_aberration
 
+    def get_psf_and_weight(self, index):
+        """
+        Returns the PSF and the weight at the given index.
+        """
+        return self.all_weights[index], self.all_psfs[index]
+
+    def get_psf_and_weight_and_spectral_type(self, index):
+        """
+        Returns the PSF, the weight and the spectral type at the given index.
+        """
+        return self.all_weights[index], self.all_psfs[index], self.spectral_types[index]
 
 

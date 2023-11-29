@@ -13,6 +13,12 @@ subfolder_models = "Models"
 path_data = os.path.join(path,subfolder_data)
 path_models = os.path.join(path,subfolder_models)
 
+def get_path_data(optics_name):
+    """
+    Returns the path to the data folder for the given optical system.
+    """
+    return os.path.join(path,optics_name,'Datasets')
+
 
 ############################### DATASET TOOLS ##########################################
 

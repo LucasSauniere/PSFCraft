@@ -3,33 +3,30 @@
 ############################### USUAL PATHS ##########################################
 
 import os
-path = "/datadec/cppm/sauniere/PSFCraft"
+global_path = "/datadec/cppm/sauniere/PSFCraft"
 
 subfolder_data = "Datasets"
 subfolder_models = "Models"
 
-# subfolder_data = "BDD/poly_order/zernike"
-# subfolder_models = "Models/poly/zern"
-path_data = os.path.join(path,subfolder_data)
-path_models = os.path.join(path,subfolder_models)
+# path_data = os.path.join(global_path,subfolder_data)
+# path_models = os.path.join(global_path,subfolder_models)
 
 def get_path_data(optics_name):
     """
     Returns the path to the data folder for the given optical system.
     """
-    return os.path.join(path,optics_name,'Datasets')
+    return os.path.join(global_path,optics_name,'Datasets')
 
 
 ############################### DATASET TOOLS ##########################################
 
-def list_datasets():
-    """
-    List all the datasets in datadec that were created with PSFCraft.
-    """
-    import os
-    datasets = [res for res in os.listdir(path_data) if 'PSFCraft' in res]
-    return datasets
-
+# def list_datasets():
+#     """
+#     List all the datasets in datadec that were created with PSFCraft.
+#     """
+#     import os
+#     datasets = [res for res in os.listdir(path_data) if 'PSFCraft' in res]
+#     return datasets
 
 
 ############################### STARS SIMULATION ##########################################

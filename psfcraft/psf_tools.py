@@ -1,159 +1,6 @@
 
-import numpy as np 
 import os 
-import poppy
-
-# from . import constants as cst
-from euclidpsf import constants as cst
-
-poppy.conf.use_multiprocessing = True
-poppy.conf.use_fftw = False
-
-class PSF_Euclid:
-
-    """
-    This class is used to generate a PSF for the Euclid telescope.
-    The PSF is calculated using the POPPY package.
-    The optical system is defined in the optical_system() method.
-    The PSF is calculated using the compute_psf() method.
-    The coefficients of the Zernike polynomials are defined in the coefs attribute.    
-    """
-
-    def __init__(self,fov_pixels=32):
-
-        self.D1 = cst.DIAMETER_PRIMARY_MIRROR  # Diameter of the primary mirror
-        self.D2 = cst.DIAMETER_SECONDARY_MIRROR  # Diameter of the secondary mirror
-        self.r1 = self.D1 / 2
-        self.r2 = self.D2 / 2
-        self.pix_scale = cst.DETECTOR_PIXEL_SCALE  # Plate scale, 0.3 arcsec/pixel for NISP
-        self.f = cst.TELESCOPE_FOCAL_LENGTH  # Effective focal length
-        self.size = cst.DETECTOR_SIZE  # Size of the detector in pixels
-        self.fov = fov_pixels * self.pix_scale/2  # Field of view in pixels
-        # self.fov = 3 #field of view in arcsec
-        self.coefs = np.zeros(20)
-
-
-    def optical_compounds_v1(self,orientation='right'):
-        '''
-        Closest model, using that secondary area is 30% of primary area.
-        Taking primary radius as 0.6m, then secondary radius is 0.199 m
-        There is a doubt about the orientation of the secondary mirror. By default stars diffraction spikes are directed to the right with the angles attribute.
-        '''
-        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255) 
-        first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
-                                                    support_angle=angles, # clockwise starting from top 
-                                                    support_width=[0.018, 0.018, 0.018],
-                                                    # support_offset_x=[0.009, 0.042, -0.012],
-                                                    )
-        return [first,second]    
-    
-    def optical_compounds_v1_2(self):
-        '''
-        Closest model, using that secondary area is 30% of primary area.
-        Taking primary radius as 0.6m, then secondary radius is 0.199 m
-        '''
-        first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.r2,
-                                                    support_angle=(15, 255, 135), # clockwise starting from top 
-                                                    support_width=[0.018, 0.018, 0.018],
-                                                    support_offset_x=[0.009, 0.042, -0.012],
-                                                    )
-        return [first,second]
-
-    def optical_compounds_v2(self):
-        '''
-        Simple model using no offset for the secondary and three supports
-        '''
-        first = poppy.CircularAperture(radius=self.r1) # pupil radius in meters
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.r1, # secondary radius in meters
-                                                    support_angle=(0, 240, 120), # clockwise starting from top 
-                                                    support_width=[0.018, 0.018, 0.018],
-                                                    )
-        return [first,second]
-    
-    def optical_compounds_v3(self):
-        '''
-        '''
-        first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=30e-2*self.r1,
-                                                    support_angle=(10, 250, 130), # clockwise starting from top 
-                                                    support_width=[0.018, 0.018, 0.018],
-                                                    support_offset_x=[0.12, 0., -0.],
-                                                    support_offset_y=[0., -0.12, 0.12],
-                                                    )
-        return [first,second]
-    
-    
-    
-    def optical_compounds_v4(self):
-        '''
-        Version corresponding to documentation proportions (LAM doc)
-        '''
-        first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=30e-2*self.r1,
-                                                    support_angle=(15, 255, 135), # clockwise starting from top 
-                                                    support_width=[0.03*0.6, 0.03*0.6, 0.03*0.6],
-                                                    support_offset_x=[0.015*0.6, 0.07*0.6, -0.02*0.6],
-                                                    )
-        return [first,second]
-    
-
-    def optical_compounds_v5(self):
-        '''
-        Secondary radius is 11% of primary radius
-        '''
-        first = poppy.CircularAperture(radius=self.r1)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.r1,
-                                                    # secondary_radius=0.3*u.m,
-                                                    support_angle=(0, 240, 120), # clockwise starting from top 
-                                                    support_width=[0.018, 0.018, 0.018],
-                                                    support_offset_x=[-0.062, 0., 0.03],
-                                                    support_offset_y=[-0.0, 0.063, -0.051],
-                                                    )
-        return [first,second]
-    
-    
-
-    def compute_ocomp(self, osys_version="1", add_wfe=True):
-        wfe = poppy.ZernikeWFE(radius=self.r1, coefficients=self.coefs)
-        list_optical_compounds = getattr(self, "optical_compounds_v" + osys_version)()
-        op_comp = poppy.CompoundAnalyticOptic(opticslist=list_optical_compounds + [wfe] if add_wfe else list_optical_compounds, name='Euclid Mirrors') # Combine into one optic
-        self.op_comp = op_comp #save the optical compounds
-        # return op_comp
-         
-    def compute_osys(self):
-        osys = poppy.OpticalSystem()
-        osys.add_pupil(self.op_comp)
-        osys.add_detector(pixelscale=self.pix_scale, 
-                        # fov_arcsec=9.6  # image plane coordinates in arcseconds
-                        fov_arcsec= self.fov #
-                        )
-        self.osys = osys #save the optical system
-        # return osys
-
-    def compute_psf(self, wavelengths):
-        """
-        Computes PSF from current state of the object.
-        """
-        psf = self.osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
-        self.psf = psf #save the psf
-        # return psf
-
-    def compute_psf_v2(self, wavelengths, osys_version="1", add_wfe=True):
-        """
-        Computes PSF from scratch recomputing each function.
-        """
-        ocomp = self.compute_ocomp(osys_version,add_wfe)
-        osys = self.compute_osys(ocomp)
-        psf = osys.calc_psf(wavelength=wavelengths, display_intermediates=False,normalize='last')
-        self.psf = psf #save the psf
-
-    def reset_coefs(self): #reset the coefficients to zero
-        self.coefs = np.zeros(110)
-
-
-
+import numpy as np 
 
 def generate_coefficients(wfe_budget, sec_factor=1.0):
     """
@@ -170,24 +17,32 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
                             )
     return coefficients
 
-
-
 from multiprocessing import Pool, cpu_count
 import h5py
 
 from tqdm import tqdm
 
+import importlib
+
 def psf_computation( 
         size_psf , 
         coefs_list, 
         source, 
+        optics_name,
         optics_version 
         ):
     """
     This function computes the PSF for a given set of Zernike coefficients.
     It is used in the PSF_Generator class.
     """
-    obj = PSF_Euclid(fov_pixels=size_psf)
+    # obj = PSF_Euclid(fov_pixels=size_psf)
+
+    try : 
+        class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+optics_name)
+    except :
+        raise ValueError("The optical system "+optics_name+" does not exist.")
+    obj = class_psf(fov_pixels=size_psf)
+
     max_J = len(coefs_list)
     # obj.size = size_psf
     obj.coefs[:max_J] = coefs_list
@@ -200,18 +55,12 @@ def psf_computation(
 
 def psf_computation_parallel(args):
     """
-    The psf_computation_parallel function is a wrapper for psf_computation.
+    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
     It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
     """
     return psf_computation(*args)
 
-from psfcraft.utils import path
-
-def get_path_data(optics_name):
-    """
-    Returns the path to the data folder for the given optical system.
-    """
-    return os.path.join(path,optics_name,'Datasets')
+from psfcraft.utils import get_path_data
 
 class PSF_Generator : 
     """
@@ -253,7 +102,7 @@ class PSF_Generator :
     """
 
     OPTICS_NAME_DEFAULT = 'Euclid'
-    OPTICS_VERSION_DEFAULT = 'v1'
+    OPTICS_VERSION_DEFAULT = '1'
 
     SIZE_PSF = 32
     N_PSFS = int(1e5)
@@ -302,6 +151,9 @@ class PSF_Generator :
             self.sampling_wl = sampling_wl
         else : 
             self.source = float(self.source)
+
+
+    def filename_builder(self,extension):
             
         # print(self.chromatism)
         # Name of the file containing the PSFs
@@ -318,6 +170,11 @@ class PSF_Generator :
             wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
             self.filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
 
+        # Now we add the extension
+        self.filename_psfs += extension
+        # return self.filename_psfs
+        
+
     def existing_file(self):
         print("\n\n")
         # If the file already exists, ask the user if they want to replace it
@@ -333,36 +190,18 @@ class PSF_Generator :
                 return True
         return False
     
-    # def write_database_npz(self):
-    #     """
-    #     This method writes the PSFs in a npz file.
-    #     """
-    #     if not(self.existing_file()):
-    #         all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-    #         all_weights = np.zeros([self.N_psfs,self.max_J])
-
-    #         items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-    #         with Pool(cpu_count()-1) as pool :
-    #             results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
-
-    #             for i,result in enumerate(results):
-    #                 all_weights[i] , all_psfs[i] = result
-
-    #         full_filename_psfs = os.path.join(path_data,self.filename_psfs+".npz")
-
-    #         print("Computation finished !")
-    #         print("Saving the PSFs in ",full_filename_psfs)
-    #         np.savez(full_filename_psfs, psfs=all_psfs, weights=all_weights)
-    #         print("PSFs saved !")
 
 
-    def write_database_hdf(self):
+    def write_database_hdf5(self):
+        self.file_extension = ".hdf5"
+        self.filename_builder(self.file_extension)
+
         if not(self.existing_file()):
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
 
             # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_version) for _ in range(self.N_psfs)]
+            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_name,self.optics_version) for _ in range(self.N_psfs)]
 
             with Pool(cpu_count()-1) as pool :
                 results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
@@ -374,7 +213,7 @@ class PSF_Generator :
 
             self.spectral_types = None # To implement
 
-            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source, self.optics_version )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version )[1] # second argument is the psf and first one is the weights
             psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
             # print('type psf no aberration : ',type(psf_wo_aberration))
@@ -433,6 +272,28 @@ class PSF_Generator :
         else : 
             print("Can't write in the BDD, it already exists.")
             exit()
+
+    # def write_database_npz(self):
+    #     """
+    #     This method writes the PSFs in a npz file.
+    #     """
+    #     if not(self.existing_file()):
+    #         all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
+    #         all_weights = np.zeros([self.N_psfs,self.max_J])
+
+    #         items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+    #         with Pool(cpu_count()-1) as pool :
+    #             results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
+
+    #             for i,result in enumerate(results):
+    #                 all_weights[i] , all_psfs[i] = result
+
+    #         full_filename_psfs = os.path.join(path_data,self.filename_psfs+".npz")
+
+    #         print("Computation finished !")
+    #         print("Saving the PSFs in ",full_filename_psfs)
+    #         np.savez(full_filename_psfs, psfs=all_psfs, weights=all_weights)
+    #         print("PSFs saved !")
 
 
 class PSF_Reader: # Written by Copilot 

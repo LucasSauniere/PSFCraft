@@ -53,12 +53,56 @@ def psf_computation(
     coefficients = obj.coefs[:max_J]
     return coefficients,psf
 
+
+def psf_computation_v2( 
+        obj,
+        size_psf , 
+        coefs_list, 
+        source, 
+        optics_name,
+        optics_version 
+        ):
+    """
+    This function computes the PSF for a given set of Zernike coefficients.
+    It is used in the PSF_Generator class and now it computes the PSF from an existing class just by modifying the coefficients.
+    """
+    # obj.reset_coefs()
+    # obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
+    # obj.compute_osys()
+    # obj.size = size_psf
+    osys = obj.osys
+    
+    index_plane_wfe = [osys.planes[i].name=='Zernike WFE' for i in range(len(osys.planes))].index(True)
+    
+    # Using astropy units
+    from astropy import units as u
+    plane_wfe = osys.planes[index_plane_wfe]
+    # Need to convert list to Astropy Quantity with unit meters because the coefficients are in meters
+    plane_wfe.coefficients = coefs_list * u.m
+
+    # Using poppy ZernikeWFE module
+    from poppy import ZernikeWFE
+    plane_wfe = ZernikeWFE(radius=obj.r1, coefficients=coefs_list)
+
+    psf = obj.psf[0].data
+    return coefs_list,psf
+
+
 def psf_computation_parallel(args):
     """
     The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
     It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
     """
     return psf_computation(*args)
+
+def psf_computation_parallel_v2(args):
+    """
+    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
+    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
+    """
+    return psf_computation_v2(*args)
+
+
 
 from psfcraft.utils import get_path_data
 

@@ -2,6 +2,7 @@
 import os 
 import numpy as np 
 
+# def generate_coefficients_list(wfe_budget, sec_factor=1.0):
 def generate_coefficients(wfe_budget, sec_factor=1.0):
     """
     Generates a list of random coefficients for the Zernike polynomials following a uniform distribution and limited by the WFE budget.
@@ -17,12 +18,25 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
                             )
     return coefficients
 
+
+# def generate_coefficients(wfe_budget, sec_factor=1.0):
+#     """
+#     Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
+#     """
+#     return np.random.uniform(
+#         low=-1e-9 * np.array(wfe_budget) * sec_factor,
+#         high=1e-9 * np.array(wfe_budget) * sec_factor
+#     )
+
+
 from multiprocessing import Pool, cpu_count
 import h5py
 
 from tqdm import tqdm
 
 import importlib
+
+from psfcraft.optics import PSF_Euclid
 
 def psf_computation( 
         size_psf , 
@@ -35,13 +49,13 @@ def psf_computation(
     This function computes the PSF for a given set of Zernike coefficients.
     It is used in the PSF_Generator class.
     """
-    # obj = PSF_Euclid(fov_pixels=size_psf)
+    obj = PSF_Euclid(fov_pixels=size_psf)
 
-    try : 
-        class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+optics_name)
-    except :
-        raise ValueError("The optical system "+optics_name+" does not exist.")
-    obj = class_psf(fov_pixels=size_psf)
+    # try : 
+    #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+optics_name)
+    # except :
+    #     raise ValueError("The optical system "+optics_name+" does not exist.")
+    # obj = class_psf(fov_pixels=size_psf)
 
     max_J = len(coefs_list)
     # obj.size = size_psf
@@ -107,7 +121,8 @@ class PSF_Generator :
 
     SIZE_PSF = 32
     N_PSFS = int(1e3)
-    WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
+    WFE_BUDGET = [0, 100,100, 50,50,50]
+    # WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
 
     SOURCE_DEFAULT = 2e-6
     CHROMATISM = 'mono'
@@ -155,36 +170,45 @@ class PSF_Generator :
 
 
     def filename_builder(self,extension):
-            
+        """
+        Builds the filename of the PSFs, containing all the parameters AND the extension.
+        Should be called inside each method that writes a file.
+        """
         # print(self.chromatism)
         # Name of the file containing the PSFs
-        self.filename_psfs = None
-        self.filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
-        self.filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
-        self.filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
-        self.filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
-        self.filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
+        filename_psfs = None
+        filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
+        filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
+        filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
+        filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
+        filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
         
         if self.chromatism == 'poly':
-            self.filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+            filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
         else : 
-            wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
-            self.filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
+            wavelength_format = str(int(self.source*1e9))
+            # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
+            filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
 
         # Now we add the extension
-        self.filename_psfs += extension
-        # return self.filename_psfs
+        filename_psfs += extension
+        self.filename_psfs = filename_psfs
+    
+        # return filename_psfs
         
 
     def existing_file(self):
         print("\n\n")
+        self.filepath = os.path.join(self.path, self.filename_psfs)
         # If the file already exists, ask the user if they want to replace it
-        if self.filename_psfs in os.listdir(self.path):
+        if os.path.exists(self.filepath):
             print("File already exists.")
             remove = input("Do you want to remove it? (y/n) ").lower()
+            while remove not in ["y","n"]:
+                remove = input("Do you want to remove it? (y/n) ").lower()
             if remove == "y":
                 os.remove(self.filepath)
-                print("File removed")
+                print("File removed.")
                 return False
             else:
                 print("File not removed.")
@@ -197,7 +221,12 @@ class PSF_Generator :
         self.file_extension = ".hdf5"
         self.filename_builder(self.file_extension)
 
+        print("\nComputation started !")
+        print('Path data : ',self.path)
+        print('Filename data : ',self.filename_psfs)
+
         if not(self.existing_file()):
+
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
 
@@ -210,7 +239,7 @@ class PSF_Generator :
                 for i,result in enumerate(results):
                     all_weights[i] , all_psfs[i] = result
 
-            full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
 
             self.spectral_types = None # To implement
 
@@ -220,9 +249,9 @@ class PSF_Generator :
             # print('type psf no aberration : ',type(psf_wo_aberration))
             # Need to save this psf_wo_aberration in the hdf file
             print("\nComputation finished !")
-            print("Saving the PSFs in ",full_filename_psfs)
+            print("Saving the PSFs in ",self.filepath)
 
-            with h5py.File(full_filename_psfs, 'w') as hf:
+            with h5py.File(self.filepath, 'w') as hf:
                 # Creating metadata group
                 metadata_group = hf.create_group("METADATA")
                 metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)

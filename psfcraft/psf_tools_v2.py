@@ -2,7 +2,7 @@
 import os 
 import numpy as np 
 
-def generate_coefficients(wfe_budget, sec_factor=1.0):
+def generate_coefficients_list(wfe_budget, sec_factor=1.0):
     """
     Generates a list of random coefficients for the Zernike polynomials following a uniform distribution and limited by the WFE budget.
     WFE budget is a list coefficients in nm for each Zernike polynomial following the Noll's index convention.
@@ -16,6 +16,16 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
                             np.random.uniform(low=-1e-9 * term * sec_factor, high=1e-9 * term * sec_factor)
                             )
     return coefficients
+
+def generate_coefficients(wfe_budget, sec_factor=1.0):
+    """
+    Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
+    """
+    return np.random.uniform(
+        low=-1e-9 * np.array(wfe_budget) * sec_factor,
+        high=1e-9 * np.array(wfe_budget) * sec_factor
+    )
+
 
 from multiprocessing import Pool, cpu_count
 import h5py
@@ -185,7 +195,7 @@ class PSF_Generator :
         self.filename_psfs = filename_psfs
     
         # return filename_psfs
-        
+    
 
     def existing_file(self):
         print("\n\n")

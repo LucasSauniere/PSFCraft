@@ -1,7 +1,7 @@
 
 
-# from psfcraft.psf_tools import PSF_Generator
-from psfcraft.psf_tools_v2 import PSF_Generator
+from psfcraft.psf_tools import PSF_Generator
+# from psfcraft.psf_tools_v2 import PSF_Generator
 import ast # Makes it possible to convert string to list for wfe_budget
 
 # Ask for parameters and get default values from PSF_Generator

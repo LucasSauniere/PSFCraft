@@ -1,8 +1,8 @@
 import numpy as np 
 import poppy
 
-from . import constants as cst
-# from euclidpsf import constants as cst
+# from . import constants as cst
+from euclidpsf import constants as cst
 
 poppy.conf.use_multiprocessing = True
 poppy.conf.use_fftw = False

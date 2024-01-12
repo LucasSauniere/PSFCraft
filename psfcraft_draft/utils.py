@@ -1,4 +1,5 @@
 
+
 ############################### USUAL PATHS ##########################################
 
 import os
@@ -71,7 +72,7 @@ def generate_star_spectrum(filter_name,T,sampling=50):
     The sampling is nothing more than the interval between wavelengths in nm.
     Returns the wavelengths (in meters) and spectrum in units of erg / (Hz s sr cm2)
     '''
-    import psfcraft.constants as csts
+    import psfcraft_draft.constants as csts
     filter_bounds = getattr(csts,'FILTER_'+str(filter_name).upper()+'_CUTS')
     lam_inf , lam_sup = filter_bounds[0]*1e-9 , filter_bounds[1]*1e-9
     # print(lam_inf , lam_sup)
@@ -82,7 +83,7 @@ def generate_star_spectrum(filter_name,T,sampling=50):
 
 
 def generate_random_star_spectrum(filter_name,star_type,sampling=50):
-    import psfcraft.constants as csts
+    import psfcraft_draft.constants as csts
     import random
     
     spec = generate_star_spectrum(filter_name,random.choice(csts.STELLAR_AVERAGE_TEMPERATURES),sampling=sampling)

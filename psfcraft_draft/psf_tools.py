@@ -2,7 +2,8 @@
 import os 
 import numpy as np 
 
-def generate_coefficients_list(wfe_budget, sec_factor=1.0):
+# def generate_coefficients_list(wfe_budget, sec_factor=1.0):
+def generate_coefficients(wfe_budget, sec_factor=1.0):
     """
     Generates a list of random coefficients for the Zernike polynomials following a uniform distribution and limited by the WFE budget.
     WFE budget is a list coefficients in nm for each Zernike polynomial following the Noll's index convention.
@@ -17,14 +18,15 @@ def generate_coefficients_list(wfe_budget, sec_factor=1.0):
                             )
     return coefficients
 
-def generate_coefficients(wfe_budget, sec_factor=1.0):
-    """
-    Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
-    """
-    return np.random.uniform(
-        low=-1e-9 * np.array(wfe_budget) * sec_factor,
-        high=1e-9 * np.array(wfe_budget) * sec_factor
-    )
+
+# def generate_coefficients(wfe_budget, sec_factor=1.0):
+#     """
+#     Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
+#     """
+#     return np.random.uniform(
+#         low=-1e-9 * np.array(wfe_budget) * sec_factor,
+#         high=1e-9 * np.array(wfe_budget) * sec_factor
+#     )
 
 
 from multiprocessing import Pool, cpu_count
@@ -34,40 +36,36 @@ from tqdm import tqdm
 
 import importlib
 
+from psfcraft_draft.optics import PSF_Euclid
 
 def psf_computation( 
-        obj,
+        size_psf , 
         coefs_list, 
         source, 
+        optics_name,
+        optics_version 
         ):
     """
     This function computes the PSF for a given set of Zernike coefficients.
-    It is used in the PSF_Generator class and now it computes the PSF from an existing class just by modifying the coefficients.
+    It is used in the PSF_Generator class.
     """
-    osys = obj.osys
-    from astropy import units as u
+    obj = PSF_Euclid(fov_pixels=size_psf)
 
-    try :
-        index_plane_wfe = [osys.planes[i].name=='Zernike WFE' for i in range(len(osys.planes))].index(True)
-        osys.planes[index_plane_wfe].coefficients = coefs_list * u.m
-    except :
-        index_plane_wfe = [osys.planes[0].opticslist[i].name=='Zernike WFE' for i in range(len(osys.planes[0].opticslist))].index(True)
-        osys.planes[0].opticslist[index_plane_wfe].coefficients = coefs_list * u.m
-    
-    # Using astropy units
-    # plane_wfe = osys.planes[index_plane_wfe]
-    # Need to convert list to Astropy Quantity with unit meters because the coefficients are in meters
-    # osys.planes[index_plane_wfe].coefficients = coefs_list * u.m
+    # try : 
+    #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+optics_name)
+    # except :
+    #     raise ValueError("The optical system "+optics_name+" does not exist.")
+    # obj = class_psf(fov_pixels=size_psf)
 
-    # # Using poppy ZernikeWFE module
-    # from poppy import ZernikeWFE
-    # osys.planes[index_plane_wfe] = ZernikeWFE(radius=obj.r1, coefficients=coefs_list)
-
-    obj.osys = osys
+    max_J = len(coefs_list)
+    # obj.size = size_psf
+    obj.coefs[:max_J] = coefs_list
+    obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
+    obj.compute_osys()
     obj.compute_psf(source)
     psf = obj.psf[0].data
-    return coefs_list,psf
-
+    coefficients = obj.coefs[:max_J]
+    return coefficients,psf
 
 def psf_computation_parallel(args):
     """
@@ -77,8 +75,7 @@ def psf_computation_parallel(args):
     return psf_computation(*args)
 
 
-
-from psfcraft.utils import get_path_data
+from psfcraft_draft.utils import get_path_data
 
 class PSF_Generator : 
     """
@@ -154,7 +151,7 @@ class PSF_Generator :
         self.optics_name = optics_name
         self.optics_version = optics_version
 
-        self.path = get_path_data(self.optics_name) # Points toward the folder containing the PSFs (for ex : "/datadec/cppm/sauniere/PSFCraft/Euclid/Datasets")
+        self.path = get_path_data(self.optics_name)
 
         self.size_psf = int(size_psf)
         self.N_psfs = int(N_psfs)
@@ -173,7 +170,10 @@ class PSF_Generator :
 
 
     def filename_builder(self,extension):
-            
+        """
+        Builds the filename of the PSFs, containing all the parameters AND the extension.
+        Should be called inside each method that writes a file.
+        """
         # print(self.chromatism)
         # Name of the file containing the PSFs
         filename_psfs = None
@@ -195,7 +195,7 @@ class PSF_Generator :
         self.filename_psfs = filename_psfs
     
         # return filename_psfs
-    
+        
 
     def existing_file(self):
         print("\n\n")
@@ -216,6 +216,7 @@ class PSF_Generator :
         return False
     
 
+
     def write_database_hdf5(self):
         self.file_extension = ".hdf5"
         self.filename_builder(self.file_extension)
@@ -224,32 +225,26 @@ class PSF_Generator :
         print('Path data : ',self.path)
         print('Filename data : ',self.filename_psfs)
 
-        if not(self.existing_file()):   
+        if not(self.existing_file()):
 
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
-            
-            # Call class PSF_optics to create Initial object : 
-            try : 
-                class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+self.optics_name)
-            except :
-                raise ValueError("The optical system "+self.optics_name+" does not exist.")
-            obj = class_psf(fov_pixels=self.size_psf)
-            obj.reset_coefs() # Reset the coefficients to zero in case they were not
-            obj.compute_ocomp( osys_version=self.optics_version , add_wfe=True )
-            obj.compute_osys()
-            obj.compute_psf(self.source)
-            psf_wo_aberration = obj.psf[0].data
-            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
 
-            items = [(obj,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_name,self.optics_version) for _ in range(self.N_psfs)]
+
             with Pool(cpu_count()-1) as pool :
                 results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
 
                 for i,result in enumerate(results):
                     all_weights[i] , all_psfs[i] = result
 
-            self.spectral_types = None # To implement            
+            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+
+            self.spectral_types = None # To implement
+
+            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
             # print('type psf no aberration : ',type(psf_wo_aberration))
             # Need to save this psf_wo_aberration in the hdf file

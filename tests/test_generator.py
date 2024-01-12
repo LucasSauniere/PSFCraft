@@ -4,7 +4,7 @@ import h5py
 import numpy as np
 from multiprocessing import Pool, cpu_count
 from tqdm import tqdm
-from psfcraft.psf_generator import PSFGenerator
+from psfcraft_draft.psf_generator import PSFGenerator
 
 class TestPSFGenerator(unittest.TestCase):
     def setUp(self):

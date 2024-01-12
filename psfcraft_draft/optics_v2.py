@@ -1,4 +1,6 @@
+
 import numpy as np 
+
 import poppy
 
 # from . import constants as cst
@@ -17,6 +19,7 @@ class PSF_Euclid:
     The PSF is calculated using the compute_psf() method.
     The coefficients of the Zernike polynomials are defined in the coefs attribute.    
     """
+
     def __init__(self,fov_pixels=32):
 
         self.D1 = cst.DIAMETER_PRIMARY_MIRROR  # Diameter of the primary mirror
@@ -29,6 +32,7 @@ class PSF_Euclid:
         self.fov = fov_pixels * self.pix_scale/2  # Field of view in pixels
         # self.fov = 3 #field of view in arcsec
         self.coefs = np.zeros(100)
+
 
     def optical_compounds_v1(self,orientation='right'):
         '''

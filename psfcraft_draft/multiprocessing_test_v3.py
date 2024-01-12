@@ -168,6 +168,22 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
         high=1e-9 * np.array(wfe_budget) * sec_factor
     )
 
+def generate_objects(size_psf, optics_version):
+    """
+    
+    """
+    obj = PSF_Euclid(fov_pixels=size_psf)
+    # obj.reset_coefs() # Reset the coefficients to zero in case they were not
+    obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
+    obj.compute_osys()
+    return obj
+
+def generate_objects_parallel(args):
+    """
+    The generate_objects_parallel function is a wrapper for generate_objects in case it has plural arguments.
+    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
+    """
+    return generate_objects(*args)
 
 
 def psf_computation( 
@@ -214,7 +230,7 @@ def psf_computation_parallel(args):
 
 
 
-from psfcraft.utils import get_path_data
+from psfcraft_draft.utils import get_path_data
 
 class PSF_Generator : 
     """
@@ -285,7 +301,6 @@ class PSF_Generator :
                 sampling_wl = SAMPLING_WL_DEFAULT 
                 
                 ):
-
 
         self.optics_name = optics_name
         self.optics_version = optics_version
@@ -366,8 +381,9 @@ class PSF_Generator :
 
         if not(self.existing_file()):
 
-            all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_weights = np.zeros([self.N_psfs,self.N_orders])
+            all_psfs = np.empty([self.N_psfs, self.size_psf, self.size_psf])
+            all_weights = np.empty([self.N_psfs,self.N_orders])
+            all_objects = np.empty((self.N_psfs), dtype=object)
 
             print("Computing the coefficients...")
 
@@ -375,11 +391,16 @@ class PSF_Generator :
                 results = list(tqdm(pool.imap(generate_coefficients, [self.wfe_budget]*self.N_psfs),total=self.N_psfs))
 
                 all_weights[:] = results[:]
-                # for i,result in enumerate(results):
-                #     all_weights[i] = result
 
-            print("Coefficients computed.\n\nComputing the PSFs...")
+            print("Coefficients computed.\n\nComputing the objects...")
 
+            with Pool(cpu_count()-1) as pool :
+                results = list(tqdm(pool.imap(generate_objects_parallel, [(self.size_psf,self.optics_version) for _ in range(self.N_psfs)]),total=self.N_psfs))
+
+                all_objects[:] = results[:]
+
+            print("Objects computed.\n\nComputing the PSFs...")
+            
             obj = PSF_Euclid(fov_pixels=self.size_psf)
             obj.reset_coefs() # Reset the coefficients to zero in case they were not
             obj.compute_ocomp( osys_version=self.optics_version , add_wfe=True )
@@ -390,13 +411,11 @@ class PSF_Generator :
 
             # print('type psf no aberration : ',type(psf_wo_aberration))
             
-            items = [(obj,all_weights[count],self.source) for count in range(self.N_psfs)]
+            items = [(all_objects[count],all_weights[count],self.source) for count in range(self.N_psfs)]
             with Pool(cpu_count()-1) as pool :
                 results = list(tqdm(pool.imap_unordered(psf_computation_parallel, items),total=self.N_psfs))
 
                 all_psfs[:] = results[:]
-                # for i,result in enumerate(results):
-                #     all_psfs[i] = result
 
             print("PSFs computed.")
 
@@ -484,6 +503,8 @@ inputs_parameters = [f'{param} (default is {default_value}{unit_param}) : ' if d
 
 def source_handling(source):
     ''' 
+    TODO : think of all the possible source we would use in this simulation.
+    Then we would need to implement it in the PSF_Generator class.
     Source can be : 
     - a float (monochromatic source)
     - a description of the spectrum (polychromatic source) TO BE IMPLEMENTED

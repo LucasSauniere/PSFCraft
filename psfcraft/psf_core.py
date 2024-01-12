@@ -13,10 +13,34 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
 
 def generate_objects(size_psf, optics_version):
     """
-    
+    Generate a Point Spread Function (PSF) object based on specified parameters.
+
+    Parameters:
+    - size_psf (int): Size of the field of view in pixels for the PSF.
+    - optics_version (str): Version of the optical system to be used.
+
+    Returns:
+    - PSF object: An object representing the Point Spread Function.
+
+    Notes:
+    - This function relies on the 'optics' module, particularly the 'PSF_Euclid' class.
+    - The 'optics_version' parameter is used to determine the optical system version.
+    - The function initializes the PSF object, computes optical components, and returns the final object.
+    - If the specified optical system does not exist, a ValueError is raised.
+
+    Example:
+    >>> psf_object = generate_objects(size_psf=32, optics_version="version1")
     """
     from .optics import PSF_Euclid
     obj = PSF_Euclid(fov_pixels=size_psf)
+
+    # # Call class PSF_optics to create Initial object : 
+    # import importlib
+    # try : 
+    #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+self.optics_name)
+    # except :
+    #     raise ValueError("The optical system "+self.optics_name+" does not exist.")
+
     # obj.reset_coefs() # Reset the coefficients to zero in case they were not
     obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
     obj.compute_osys()
@@ -71,4 +95,6 @@ def psf_computation_parallel(args):
     It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
     """
     return psf_computation(*args)
+
+
 

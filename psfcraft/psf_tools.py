@@ -1,81 +1,14 @@
 
-import os 
-import numpy as np 
-
-# def generate_coefficients_list(wfe_budget, sec_factor=1.0):
-def generate_coefficients(wfe_budget, sec_factor=1.0):
-    """
-    Generates a list of random coefficients for the Zernike polynomials following a uniform distribution and limited by the WFE budget.
-    WFE budget is a list coefficients in nm for each Zernike polynomial following the Noll's index convention.
-    The sec_factor is used to scale the coefficients to a "security" factor.
-    The output is a list of coefficients in meters.
-    """
-    coefficients = []
-    for term in wfe_budget:
-        coefficients.append(
-                            # convert nm to meters, get value in range
-                            np.random.uniform(low=-1e-9 * term * sec_factor, high=1e-9 * term * sec_factor)
-                            )
-    return coefficients
 
 
-# def generate_coefficients(wfe_budget, sec_factor=1.0):
-#     """
-#     Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
-#     """
-#     return np.random.uniform(
-#         low=-1e-9 * np.array(wfe_budget) * sec_factor,
-#         high=1e-9 * np.array(wfe_budget) * sec_factor
-#     )
 
+from .utils import get_path_data
+from .optics import PSF_Euclid
+from .psf_core import generate_coefficients,generate_objects_parallel,psf_computation_parallel
 
+import os ; import numpy as np
+import h5py ; from tqdm import tqdm
 from multiprocessing import Pool, cpu_count
-import h5py
-
-from tqdm import tqdm
-
-import importlib
-
-from psfcraft.optics import PSF_Euclid
-
-def psf_computation( 
-        size_psf , 
-        coefs_list, 
-        source, 
-        optics_name,
-        optics_version 
-        ):
-    """
-    This function computes the PSF for a given set of Zernike coefficients.
-    It is used in the PSF_Generator class.
-    """
-    obj = PSF_Euclid(fov_pixels=size_psf)
-
-    # try : 
-    #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+optics_name)
-    # except :
-    #     raise ValueError("The optical system "+optics_name+" does not exist.")
-    # obj = class_psf(fov_pixels=size_psf)
-
-    max_J = len(coefs_list)
-    # obj.size = size_psf
-    obj.coefs[:max_J] = coefs_list
-    obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
-    obj.compute_osys()
-    obj.compute_psf(source)
-    psf = obj.psf[0].data
-    coefficients = obj.coefs[:max_J]
-    return coefficients,psf
-
-def psf_computation_parallel(args):
-    """
-    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
-    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
-    """
-    return psf_computation(*args)
-
-
-from psfcraft.utils import get_path_data
 
 class PSF_Generator : 
     """
@@ -147,7 +80,6 @@ class PSF_Generator :
                 
                 ):
 
-
         self.optics_name = optics_name
         self.optics_version = optics_version
 
@@ -208,10 +140,10 @@ class PSF_Generator :
                 remove = input("Do you want to remove it? (y/n) ").lower()
             if remove == "y":
                 os.remove(self.filepath)
-                print("File removed.")
+                print("File removed.\n")
                 return False
             else:
-                print("File not removed.")
+                print("File not removed.\n")
                 return True
         return False
     
@@ -222,34 +154,54 @@ class PSF_Generator :
         self.filename_builder(self.file_extension)
 
         print("\nComputation started !")
-        print('Path data : ',self.path)
+        # print('Path data : ',self.path)
         print('Filename data : ',self.filename_psfs)
 
         if not(self.existing_file()):
 
-            all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_weights = np.zeros([self.N_psfs,self.N_orders])
+            all_psfs = np.empty([self.N_psfs, self.size_psf, self.size_psf])
+            all_weights = np.empty([self.N_psfs,self.N_orders])
+            all_objects = np.empty((self.N_psfs), dtype=object)
 
-            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_name,self.optics_version) for _ in range(self.N_psfs)]
+            print("Computing the coefficients...")
 
             with Pool(cpu_count()-1) as pool :
-                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
+                results = list(tqdm(pool.imap(generate_coefficients, [self.wfe_budget]*self.N_psfs),total=self.N_psfs))
 
-                for i,result in enumerate(results):
-                    all_weights[i] , all_psfs[i] = result
+                all_weights[:] = results[:]
 
-            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+            print("Coefficients computed.\n\nComputing the objects...")
+
+            with Pool(cpu_count()-1) as pool :
+                results = list(tqdm(pool.imap(generate_objects_parallel, [(self.size_psf,self.optics_version) for _ in range(self.N_psfs)]),total=self.N_psfs))
+
+                all_objects[:] = results[:]
+
+            print("Objects computed.\n\nComputing the PSFs...")
+            
+            obj = PSF_Euclid(fov_pixels=self.size_psf)
+            obj.reset_coefs() # Reset the coefficients to zero in case they were not
+            obj.compute_ocomp( osys_version=self.optics_version , add_wfe=True )
+            obj.compute_osys()
+            obj.compute_psf(self.source)
+            psf_wo_aberration = obj.psf[0].data
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
+
+            # print('type psf no aberration : ',type(psf_wo_aberration))
+            
+            items = [(all_objects[count],all_weights[count],self.source) for count in range(self.N_psfs)]
+            with Pool(cpu_count()-1) as pool :
+                results = list(tqdm(pool.imap_unordered(psf_computation_parallel, items),total=self.N_psfs))
+
+                all_psfs[:] = results[:]
+
+            print("PSFs computed.")
 
             self.spectral_types = None # To implement
-
-            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version )[1] # second argument is the psf and first one is the weights
-            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
             # print('type psf no aberration : ',type(psf_wo_aberration))
-            # Need to save this psf_wo_aberration in the hdf file
-            print("\nComputation finished !")
-            print("Saving the PSFs in ",self.filepath)
+            print("\nComputation finished !\nCreating the dataset...")
+            # print("Saving the PSFs in ",self.filepath)
 
             with h5py.File(self.filepath, 'w') as hf:
                 # Creating metadata group
@@ -302,28 +254,6 @@ class PSF_Generator :
         else : 
             print("Can't write in the BDD, it already exists.")
             exit()
-
-    # def write_database_npz(self):
-    #     """
-    #     This method writes the PSFs in a npz file.
-    #     """
-    #     if not(self.existing_file()):
-    #         all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-    #         all_weights = np.zeros([self.N_psfs,self.max_J])
-
-    #         items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-    #         with Pool(cpu_count()-1) as pool :
-    #             results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
-
-    #             for i,result in enumerate(results):
-    #                 all_weights[i] , all_psfs[i] = result
-
-    #         full_filename_psfs = os.path.join(path_data,self.filename_psfs+".npz")
-
-    #         print("Computation finished !")
-    #         print("Saving the PSFs in ",full_filename_psfs)
-    #         np.savez(full_filename_psfs, psfs=all_psfs, weights=all_weights)
-    #         print("PSFs saved !")
 
 
 class PSF_Reader: # Written by Copilot 
@@ -386,5 +316,3 @@ class PSF_Reader: # Written by Copilot
         Returns the PSF, the weight and the spectral type at the given index.
         """
         return self.all_weights[index], self.all_psfs[index], self.spectral_types[index]
-
-

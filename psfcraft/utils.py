@@ -1,32 +1,30 @@
 
-
 ############################### USUAL PATHS ##########################################
 
 import os
 global_path = "/datadec/cppm/sauniere/PSFCraft"
 
-subfolder_data = "Datasets"
-subfolder_models = "Models"
+# def get_path_data(optics_name):
+#     """
+#     Returns the path to the data folder for the given optical system.
+#     """
+#     return os.path.join(global_path,optics_name,'Datasets')
 
-# path_data = os.path.join(global_path,subfolder_data)
-# path_models = os.path.join(global_path,subfolder_models)
+get_path_data = lambda optics_name : os.path.join(global_path,optics_name,'Datasets')
+get_path_model = lambda optics_name : os.path.join(global_path,optics_name,'Models')
 
-def get_path_data(optics_name):
-    """
-    Returns the path to the data folder for the given optical system.
-    """
-    return os.path.join(global_path,optics_name,'Datasets')
+# subfolder_data = "Datasets"
+# subfolder_models = "Models"
+
+# # path_data = os.path.join(global_path,subfolder_data)
+# # path_models = os.path.join(global_path,subfolder_models)
+
+
 
 
 ############################### DATASET TOOLS ##########################################
 
-# def list_datasets():
-#     """
-#     List all the datasets in datadec that were created with PSFCraft.
-#     """
-#     import os
-#     datasets = [res for res in os.listdir(path_data) if 'PSFCraft' in res]
-#     return datasets
+
 
 
 ############################### STARS SIMULATION ##########################################
@@ -147,4 +145,22 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as colors
 import matplotlib.cm as cmx
 
+def plot_psf(image):
+    """
+    Plots a PSF image.
+    """
+    plt.figure(figsize=(10,10))
+    plt.imshow(image, norm=colors.LogNorm(), cmap='jet')
+    plt.colorbar(fraction=0.046, pad=0.04)
+    plt.show()
 
+# def plot_psf(image):
+#     """
+#     Plots a PSF image using holoviews.
+#     """
+#     import holoviews as hv
+#     hv.extension('bokeh')
+#     hv.output(size=200)
+#     hv.output(backend='bokeh')
+#     im_view = hv.Image(image).opts(colorbar=True, cmap='jet', logz=True, width=500, height=500, colorbar_opts={'title':'Intensity'})
+#     return im_view

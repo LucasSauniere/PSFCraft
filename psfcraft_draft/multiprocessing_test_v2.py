@@ -171,23 +171,34 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
 
 
 def psf_computation( 
-        size_psf , 
+        obj,
         coefs_list, 
         source, 
-        optics_name,
-        optics_version 
         ):
     """
     This function computes the PSF for a given set of Zernike coefficients.
-    It is used in the PSF_Generator class.
+    It is used in the PSF_Generator class and now it computes the PSF from an existing class just by modifying the coefficients.
     """
-    obj = PSF_Euclid(fov_pixels=size_psf)
+    osys = obj.osys
+    from astropy import units as u
 
-    max_J = len(coefs_list)
-    # obj.size = size_psf
-    obj.coefs[:max_J] = coefs_list
-    obj.compute_ocomp( osys_version=optics_version , add_wfe=True )
-    obj.compute_osys()
+    try :
+        index_plane_wfe = [osys.planes[i].name=='Zernike WFE' for i in range(len(osys.planes))].index(True)
+        osys.planes[index_plane_wfe].coefficients = coefs_list * u.m
+    except :
+        index_plane_wfe = [osys.planes[0].opticslist[i].name=='Zernike WFE' for i in range(len(osys.planes[0].opticslist))].index(True)
+        osys.planes[0].opticslist[index_plane_wfe].coefficients = coefs_list * u.m
+    
+    # Using astropy units
+    # plane_wfe = osys.planes[index_plane_wfe]
+    # Need to convert list to Astropy Quantity with unit meters because the coefficients are in meters
+    # osys.planes[index_plane_wfe].coefficients = coefs_list * u.m
+
+    # # Using poppy ZernikeWFE module
+    # from poppy import ZernikeWFE
+    # osys.planes[index_plane_wfe] = ZernikeWFE(radius=obj.r1, coefficients=coefs_list)
+
+    obj.osys = osys
     obj.compute_psf(source)
     psf = obj.psf[0].data
     return psf
@@ -203,7 +214,7 @@ def psf_computation_parallel(args):
 
 
 
-from psfcraft.utils import get_path_data
+from psfcraft_draft.utils import get_path_data
 
 class PSF_Generator : 
     """
@@ -369,11 +380,19 @@ class PSF_Generator :
 
             print("Coefficients computed.\n\nComputing the PSFs...")
 
-            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.size_psf,all_weights[count],self.source,self.optics_name,self.optics_version) for count in range(self.N_psfs)]
+            obj = PSF_Euclid(fov_pixels=self.size_psf)
+            obj.reset_coefs() # Reset the coefficients to zero in case they were not
+            obj.compute_ocomp( osys_version=self.optics_version , add_wfe=True )
+            obj.compute_osys()
+            obj.compute_psf(self.source)
+            psf_wo_aberration = obj.psf[0].data
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
 
+            # print('type psf no aberration : ',type(psf_wo_aberration))
+            
+            items = [(obj,all_weights[count],self.source) for count in range(self.N_psfs)]
             with Pool(cpu_count()-1) as pool :
-                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
+                results = list(tqdm(pool.imap_unordered(psf_computation_parallel, items),total=self.N_psfs))
 
                 all_psfs[:] = results[:]
                 # for i,result in enumerate(results):
@@ -382,9 +401,6 @@ class PSF_Generator :
             print("PSFs computed.")
 
             self.spectral_types = None # To implement
-
-            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version ) # second argument is the psf and first one is the weights
-            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
             # print('type psf no aberration : ',type(psf_wo_aberration))
             print("\nComputation finished !\nCreating the dataset...")
@@ -481,20 +497,20 @@ def filter_handling(filter_option):
     '''
     
     '''
-    try : 
-        return float(filter_option)
-    except ValueError:
-        pass
-    return filter_option
+    # try : 
+    #     return float(filter_option)
+    # except ValueError:
+    #     pass
+    # return filter_option
 
 def sampling_handling(sampling_wl):
     '''
     
     '''
-    try : 
-        return float(sampling_wl)
-    except ValueError:
-        pass
+    # try : 
+    #     return float(sampling_wl)
+    # except ValueError:
+    #     pass
     return sampling_wl
 
 types_parameters = [str, str, int, float, ast.literal_eval, source_handling , filter_handling, sampling_handling]

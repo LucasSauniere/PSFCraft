@@ -40,6 +40,7 @@ def generate_objects(size_psf, optics_version):
     #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+self.optics_name)
     # except :
     #     raise ValueError("The optical system "+self.optics_name+" does not exist.")
+    # obj = class_psf(fov_pixels=self.size_psf)
 
     # obj.reset_coefs() # Reset the coefficients to zero in case they were not
     obj.compute_ocomp( osys_version=optics_version , add_wfe=True )

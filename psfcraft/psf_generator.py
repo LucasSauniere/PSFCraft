@@ -22,7 +22,7 @@ inputs_parameters = ['Optics name',
                     'Source', 
                     'Filter',
                     'Sampling Wavelength']
-units_parameters = ['', '', ' [pixels]', '',  ' [nm]', ' [nm]', '', ' [nm]']
+units_parameters = ['', '', ' [pixels]', '',  ' [nm]', ' [m]', '', ' [nm]']
 inputs_parameters = [f'{param} (default is {default_value}{unit_param}) : ' if default_value is not None else f'{param} (default is None) : '
                      for param, default_value,unit_param in zip(inputs_parameters, list_parameters,units_parameters)]
 # names_parameters = ['optics_name', 'optics_version', 'size_psf', 'N_psfs', 'wfe_budget', 'source', 'filter', 'sampling_wl']

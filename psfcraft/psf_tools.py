@@ -2,9 +2,10 @@
 
 
 
-from .utils import get_path_data
-from .optics import PSF_Euclid
-from .psf_core import generate_coefficients,generate_objects_parallel,psf_computation_parallel
+from psfcraft.utils import get_path_data
+# from .utils import get_path_data
+from psfcraft.optics import PSF_Euclid
+from psfcraft.psf_core import generate_coefficients,generate_objects_parallel,psf_computation_parallel
 
 import os ; import numpy as np
 import h5py ; from tqdm import tqdm
@@ -179,7 +180,17 @@ class PSF_Generator :
 
             print("Objects computed.\n\nComputing the PSFs...")
             
-            obj = PSF_Euclid(fov_pixels=self.size_psf)
+            # # # Call class PSF_optics to create Initial object : 
+            # # import importlib
+            # # try : 
+            # #     class_psf = getattr(importlib.import_module('psfcraft.optics'),"PSF_"+self.optics_name)
+            # # except :
+            # #     raise ValueError("The optical system "+self.optics_name+" does not exist.")
+            # obj = class_psf(fov_pixels=self.size_psf)
+
+            # obj = PSF_Euclid(fov_pixels=self.size_psf)
+
+            obj = all_objects[0]
             obj.reset_coefs() # Reset the coefficients to zero in case they were not
             obj.compute_ocomp( osys_version=self.optics_version , add_wfe=True )
             obj.compute_osys()

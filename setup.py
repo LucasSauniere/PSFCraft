@@ -10,5 +10,7 @@ setup(
     install_requires=[ 
         'numpy', 
         'pandas', 
+        'poppy'
     ], 
+    license_files = ('LICENSE.txt',),
 ) 

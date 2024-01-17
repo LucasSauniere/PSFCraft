@@ -12,5 +12,7 @@ setup(
         'pandas', 
         'poppy'
     ], 
+    url = 'https://gitlab.in2p3.fr/sauniere/psfcraft',
+    license = 'MIT',
     license_files = ('LICENSE.txt',),
 ) 

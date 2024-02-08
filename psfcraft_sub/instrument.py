@@ -73,7 +73,6 @@ class TelescopeInstrument(poppy_core.Instrument):
     # def __str__(self):
     #     return "Instrument name=" + self.name
         
-        
 
     def get_optical_system(self, fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None,
                             options=None):

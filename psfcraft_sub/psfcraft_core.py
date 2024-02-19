@@ -3,6 +3,11 @@ import poppy
 
 
 class TelescopeInstrument(poppy.instrument.Instrument):
+    """ A generic telescope instrument class. This is intended to be subclassed to define specific instruments."""
+    filter_list = None
+    """List of available filter names for this instrument"""
+    pixelscale = 0.025
+    """Detector pixel scale, in arcseconds/pixel (default: 0.025)"""
 
     # name = "Generic Telescope"
     name = "Instrument"
@@ -18,7 +23,29 @@ class TelescopeInstrument(poppy.instrument.Instrument):
     may or may not be meaningful depending on which instrument is selected.
     """
 
+    def __init__(self, name="", *args, **kwargs):
+        self.name = name
 
+        self.pupil = None
+        self.pupilopd = None
+
+        self.options = {}
+        self.filter_list, self._synphot_bandpasses = self._get_filter_list()  # List of available filter names
+
+        # create private instance variables. These will be
+        # wrapped just below to create properties with validation.
+        self._filter = None
+        self._rotation = None
+        # for caching synphot results.
+        self._spectra_cache = {}
+        self.filter = self.filter_list[0]
+
+        self.optsys = None  # instance attribute for Optical System
+
+        # self.filter_list = ['u', 'g', 'r', 'i', 'z', 'y', 'J', 'H', 'K', 'Ks', 'Kp', 'Kp1', 'Kp2', 'Kp3', 'Kp4', 'Kp5']
+
+    # def __str__(self):
+    #     return "Instrument name=" + self.name
 
     def get_optical_system(self, fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None,
                             options=None):
@@ -54,13 +81,9 @@ class NewtonianTelescope(TelescopeInstrument):
 
     def __init__(self, *args, **kwargs):
         super(NewtonianTelescope, self).__init__(*args, **kwargs)
-        self.psf = poppy.FresnelWavefront(beam_radius=3.0, wavelength=2.0e-6, npix=512)
-        self.psf *= self.pupil
-        self.psf.propagate_fresnel(1.0)
-        self.psf = poppy.CircularAperture(radius=3.0)(self.psf)
-        self.psf = poppy.WavelengthDependentOpticalSystem()
-        self.psf.add_pupil(self.pupil)
-        self.psf.add_detector(pixelscale=0.010, fov_arcsec=1.0, oversample=2)
+    
+    def _get_filter_list(self):
+        pass
 
 
 

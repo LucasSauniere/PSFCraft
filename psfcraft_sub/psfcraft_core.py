@@ -1,90 +1,93 @@
 
-import poppy 
 
+import poppy
 
-class TelescopeInstrument(poppy.instrument.Instrument):
-    """ A generic telescope instrument class. This is intended to be subclassed to define specific instruments."""
-    filter_list = None
-    """List of available filter names for this instrument"""
-    pixelscale = 0.025
-    """Detector pixel scale, in arcseconds/pixel (default: 0.025)"""
+class GenericTelescope(poppy.instrument.Instrument):
+    name = "GenericTelescope"
+    version = None
 
-    # name = "Generic Telescope"
-    name = "Instrument"
     pupil = None
-    "Aperture for this optical system. May be a FITS filename, FITS HDUList object, or poppy.OpticalElement"
     pupilopd = None
-    """Pupil OPD for this optical system. May be a FITS filename, or FITS HDUList.
-    If the file contains a datacube, you may set this to a tuple (filename, slice) to select a given slice, or else
-    the first slice will be used."""
-    options = {}
-    """
-    A dictionary capable of storing other arbitrary options, for extensibility. The following are all optional, and
-    may or may not be meaningful depending on which instrument is selected.
-    """
 
-    def __init__(self, name="", *args, **kwargs):
+    options = {}
+    filter_list = None
+    pixelscale = 0.025
+
+    def __init__(self, name=name, version=version,
+                 primary_radius=None,secondary_radius=None,
+                 *args, **kwargs):
+        
+        super().__init__(name=name, version=version,  
+                         primary_radius=primary_radius,secondary_radius=secondary_radius,
+                         *args, **kwargs)
         self.name = name
+        self.version = version
 
-        self.pupil = None
-        self.pupilopd = None
+        self.primary_radius = primary_radius
+        self.secondary_radius = secondary_radius
 
-        self.options = {}
-        self.filter_list, self._synphot_bandpasses = self._get_filter_list()  # List of available filter names
+    def __str__(self):
+        return "<{name}: V{version}>".format(name=self.name, version=self.version)
 
-        # create private instance variables. These will be
-        # wrapped just below to create properties with validation.
-        self._filter = None
-        self._rotation = None
-        # for caching synphot results.
-        self._spectra_cache = {}
-        self.filter = self.filter_list[0]
+class NewtonianTelescope(GenericTelescope):
+    name = "NewtonianTelescope"
+    version = "1"
 
-        self.optsys = None  # instance attribute for Optical System
+    primary_radius = 1.0
+    secondary_radius = 0.1
 
-        # self.filter_list = ['u', 'g', 'r', 'i', 'z', 'y', 'J', 'H', 'K', 'Ks', 'Kp', 'Kp1', 'Kp2', 'Kp3', 'Kp4', 'Kp5']
+    wfe_coefficients = [0.]
 
-    # def __str__(self):
-    #     return "Instrument name=" + self.name
-
-    def get_optical_system(self, fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None,
-                            options=None):
+    def __init__(self, name=name, version=version, 
+                 primary_radius=primary_radius,secondary_radius=secondary_radius,
+                 *args, **kwargs):
         
+        super().__init__(name=name, version=version, 
+                         primary_radius=primary_radius,secondary_radius=secondary_radius,
+                         *args, **kwargs)
+        self.name = name 
+        self.version = version
+
+        self.primary_radius = primary_radius
+        self.secondary_radius = secondary_radius
+
+        from .optics import NewtonianTelescopeAperture
+        self.pupil = NewtonianTelescopeAperture(primary_radius=primary_radius,secondary_radius=secondary_radius)
+
+
+    # def get_optical_system(self,fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None,
+    #                        options=None):
+    #     pass
         
-        return 
+    def _get_optical_system(self, fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None, options=None):
+        # invoke superclass version of this
+        # then add a few display tweaks
+        optsys = GenericTelescope.get_optical_system(self,
+                                                     fft_oversample=fft_oversample,
+                                                     detector_oversample=detector_oversample,
+                                                     fov_arcsec=fov_arcsec, fov_pixels=fov_pixels,
+                                                     options=options)
+        return optsys
 
-    def _get_filter_list(self):
-        return ['V', 'R', 'I', 'J', 'H', 'K']
 
-    def _get_default_nlambda(self):
-        return 5
-
-    def _get_default_fov(self):
-        """ Return default FOV in arcseconds """
-        return 1.0
+    def _get_telescope_pupil(self):
+        """ Return the telescope pupil, as an OpticalElement """
+        return self.pupil
     
-
-class NewtonianTelescope(TelescopeInstrument):
-
-    name = "Newtonian Telescope"
-    pupil = poppy.CircularAperture(radius=3.0)
-    """Aperture for this optical system. May be a FITS filename, FITS HDUList object, or poppy.OpticalElement"""
-    pupilopd = None
-    """Pupil OPD for this optical system. May be a FITS filename, or FITS HDUList.
-    If the file contains a datacube, you may set this to a tuple (filename, slice) to select a given slice, or else
-    the first slice will be used."""
-    options = {}
-    """
-    A dictionary capable of storing other arbitrary options, for extensibility. The following are all optional, and
-    may or may not be meaningful depending on which instrument is selected.
-    """
-
-    def __init__(self, *args, **kwargs):
-        super(NewtonianTelescope, self).__init__(*args, **kwargs)
-    
-    def _get_filter_list(self):
-        pass
-
-
-
-
+    def _get_telescope_aberrations(self):
+        """ return OpticalElement modeling wavefront aberrations for a given instrument,
+        based on Zernike Polynomials description of the WF.
+        """
+        # if not self.include_si_wfe:
+        #     return None
+        
+        # elif self.wfe_coefs_list is not None:
+        #     return poppy.ZernikeWFE(radius=self.pupil_radius, coefficients=self.wfe_coefs_list)
+        
+        # else:
+        #     raise ValueError("No WFE coefficients available for this instrument.")
+        if self.wfe_coefs_list is not None and sum(self.wfe_coefs_list )!=0: 
+            return poppy.ZernikeWFE(radius=self.pupil_radius, coefficients=self.wfe_coefs_list)
+        else : 
+            return None
+            # raise ValueError("No WFE coefficients available for this instrument.")

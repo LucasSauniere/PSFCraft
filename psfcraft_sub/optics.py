@@ -1,5 +1,26 @@
 import poppy
 
+import numpy as np
+
+
+## Useful functions : 
+
+def draw_circular_mask(npix, x0, y0, radius):
+    """
+    Draw a circle on a 2D array.
+    Parameters:
+    - array (numpy.ndarray): The 2D array to draw the circle on.
+    - x0 (float): X-coordinate of the circle's center.
+    - y0 (float): Y-coordinate of the circle's center.
+    - radius (float): Radius of the circle.
+    Returns:
+    - numpy.ndarray: The modified 2D array with the circle drawn.
+    """
+    # array = np.zeros((npix, npix))  # Create a 2D array filled with zeros
+    y, x = np.ogrid[:npix, :npix]
+    mask = (x - x0)**2 + (y - y0)**2 <= radius**2
+    return mask
+
 
 class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     """
@@ -26,95 +47,125 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
                                             name='NewtonianTelescopeAperture')
         
         
-    def get_optical_system(self,optical_system_version = '1'):
+    def get_optical_system(self,optical_system_version = '1',*args,**kwargs):
         """
-        Wrapper to return the optical system for a given version of the Euclid primary aperture.
+        Wrapper to return the optical system for a given version of a Newtonian Telescope aperture.
         """
-        return getattr(self, f'get_optical_compounds_v{optical_system_version}')()
+        return getattr(self, f'optical_compounds_v{optical_system_version}')(*args,**kwargs)
     
-
-
-    #NEED TO REPLACE WITH REAL VERSIONS OF NEWTONIAN TELESCOPES (MULTIPLE BRANCHES ETC)
-    def get_optical_compounds_v1(self):
+    def optical_compounds_v1(self,branches_thickness=0.02):
         '''
-        Closest model, using that secondary area is 30% of primary area.
-        Taking primary radius as 0.6m, then secondary radius is 0.199 m
-        There is a doubt about the orientation of the secondary mirror. By default stars diffraction spikes are directed to the right with the angles attribute.
+        Secondary held by 3 rectilinear supports evenly space.
         '''
-        orientation = 'right' # Used to flip the secondary mirror orientation
-        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255) 
-        first = poppy.CircularAperture(radius=self.primary_radius,
-                                # *args, **kwargs
-                                )
+        N_branches = 3
+        first = poppy.CircularAperture(radius=self.primary_radius)
         second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
-                                    support_angle=angles, # clockwise starting from top 
-                                    support_width=3*[0.018],
-                                    # support_offset_x=[0.009, 0.042, -0.012],             
-                                    # *args, **kwargs
-                                    )
-        return [first, second]
+                                                    support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
+                                                    support_width=3*[branches_thickness],
+                                                    )
+        return [first,second]
+
+    def optical_compounds_v2(self):
+        # Need to add a parameter 'branches_thickness'
+        '''
+        Secondary held by a circular support on one side.
+        '''
+        
+        from astropy import units as u
+        # Define arrays
+        npix = 512
+        trans = np.zeros((npix, npix))
+        opd = np.zeros((npix, npix))
+
+        pix_scale = (1.8/npix) # m/pixel and 1.8 is the default diameter of the display
+
+        # from .utils import draw_circular_mask
+
+        def m2pix(m):
+            return int(m/pix_scale)
+
+        x_center = y_center = npix // 2
+        width_support = 0.02
+        r3 = (self.primary_radius - self.secondary_radius)/2
+
+        mask1 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.primary_radius))
+        mask2 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3))
+        mask3 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3)-m2pix(width_support))
+        mask4 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.secondary_radius))
+
+        trans = np.zeros((npix, npix))
+        # final_mask = mask1
+        # final_mask = ~mask2
+        # final_mask = (~mask2 & mask1 | mask3)
+        final_mask = (~mask2 & mask1 | mask3) & ~mask4
+        trans[final_mask] = 1  # Set annulus pixels to 1 or any desired value
+        # plot_mask(trans)
+
+        # Create an optic using those arrays
+        complex_optic = poppy.ArrayOpticalElement(transmission=trans,
+                                                opd=opd,
+                                                name='Circular Curved Spider',
+                                                pixelscale = pix_scale*u.m/u.pixel
+                                                )
+        return [complex_optic]
     
-    # def get_optical_compounds_v1_2(self):
+    def optical_compounds_v3(self,branches_thickness=0.02):
+        '''
+        4 branches spider.
+        '''
+        N_branches = 4
+        first = poppy.CircularAperture(radius=self.primary_radius)
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+                                                    support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
+                                                    support_width=N_branches*[branches_thickness],
+                                                    )
+        return [first,second]
+
+    
+    # def optical_compounds_v4(self):
     #     '''
-    #     Closest model, using that secondary area is 30% of primary area.
-    #     Taking primary radius as 0.6m, then secondary radius is 0.199 m
+    #     4 branches spider with secondary held by curved supports.
     #     '''
     #     first = poppy.CircularAperture(radius=self.primary_radius)
     #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
-    #                                                 support_angle=(15, 255, 135), # clockwise starting from top 
-    #                                                 support_width=[0.018, 0.018, 0.018],
-    #                                                 support_offset_x=[0.009, 0.042, -0.012],
-    #                                                 )
-    #     return [first,second]
-        
-    # def get_optical_compounds_v2(self):
-    #     '''
-    #     Simple model using no offset for the secondary and three supports
-    #     '''
-    #     first = poppy.CircularAperture(radius=self.primary_radius) # pupil radius in meters
-    #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.primary_radius, # secondary radius in meters
-    #                                                 support_angle=(0, 240, 120), # clockwise starting from top 
-    #                                                 support_width=[0.018, 0.018, 0.018],
+    #                                                 support_angle=[0,90,180,270], # counterclockwise starting from top 
+    #                                                 support_width=[0.018, 0.018, 0.018, 0.018],
+    #                                                 support_offset_x=[0.009, 0.042, -0.012, 0],
     #                                                 )
     #     return [first,second]
     
-    # def get_optical_compounds_v3(self):
-    #     '''
-    #     '''
-    #     first = poppy.CircularAperture(radius=self.primary_radius)
-    #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=30e-2*self.primary_radius,
-    #                                                 support_angle=(10, 250, 130), # clockwise starting from top 
-    #                                                 support_width=[0.018, 0.018, 0.018],
-    #                                                 support_offset_x=[0.12, 0., -0.],
-    #                                                 support_offset_y=[0., -0.12, 0.12],
-    #                                                 )
-    #     return [first,second]
-    
-    
-    
-    # def get_optical_compounds_v4(self):
-    #     '''
-    #     Version corresponding to documentation proportions (LAM doc)
-    #     '''
-    #     first = poppy.CircularAperture(radius=self.primary_radius)
-    #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=30e-2*self.primary_radius,
-    #                                                 support_angle=(15, 255, 135), # clockwise starting from top 
-    #                                                 support_width=[0.03*0.6, 0.03*0.6, 0.03*0.6],
-    #                                                 support_offset_x=[0.015*0.6, 0.07*0.6, -0.02*0.6],
-    #                                                 )
-    #     return [first,second]
-    
+    def optical_compounds_v5(self,branches_thickness=0.02):
 
-    # def get_optical_compounds_v5(self):
-    #     '''
-    #     Secondary radius is 11% of primary radius
-    #     '''
-    #     first = poppy.CircularAperture(radius=self.primary_radius)
-    #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=11e-2*self.primary_radius,
-    #                                                 # secondary_radius=0.3*u.m,
-    #                                                 support_angle=(0, 240, 120), # clockwise starting from top 
-    #                                                 support_width=[0.018, 0.018, 0.018],
-    #                                                 support_offset_x=[-0.062, 0., 0.03],
-    #                                                 support_offset_y=[-0.0, 0.063, -0.051],
-    #                                                 )
-    #     return [first,second]
+        '''
+        4 branches spider with shifted branches tangent to secondary mirror.
+        '''
+        first = poppy.CircularAperture(radius=self.primary_radius)
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+                                                    support_angle=[0,90,180,270], # counterclockwise starting from top
+                                                    support_width=4*[branches_thickness],
+                                                    support_offset_x=[self.secondary_radius, 0, -self.secondary_radius, 0],
+                                                    support_offset_y=[0, self.secondary_radius, 0, -self.secondary_radius],
+                                                    # Considering the thickness of the branches, the offset is not exactly the radius
+                                                    # support_offset_x=[self.secondary_radius-branches_thickness/2, 0, -self.secondary_radius+branches_thickness/2, 0],
+                                                    # support_offset_y=[0, self.secondary_radius-branches_thickness/2, 0, -self.secondary_radius+branches_thickness/2],
+                                                    )
+        return [first,second]
+    
+    
+    def optical_compounds_v6(self,branches_thickness=0.02):
+        '''
+        8 branches spider with shifted branches joining the secondary mirror in 4 distincts and equally spaced points (star shape).
+        '''
+        first = poppy.CircularAperture(radius=self.primary_radius)
+        alpha = np.rad2deg(np.arctan(1/(np.sqrt(2)*self.primary_radius/self.secondary_radius-1)))
+        delta = self.secondary_radius/np.sqrt(2)
+        angles = [90*(i//2)+alpha if i%2==0 else 90*(i//2)-alpha for i in range(8)]
+        offsets_x = [delta,-delta,-delta,-delta,-delta, delta, delta, delta]
+        offsets_y = [delta, delta, delta,-delta,-delta,-delta,-delta, delta]
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+                                                    support_angle=angles, # clockwise starting from top 
+                                                    support_width=8*[branches_thickness],
+                                                    support_offset_x=offsets_x,
+                                                    support_offset_y=offsets_y,
+                                                    )
+        return [first,second]

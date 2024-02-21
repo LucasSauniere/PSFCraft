@@ -25,18 +25,59 @@ class GenericTelescope(poppy.instrument.Instrument):
 
     def __init__(self, name=name, version=version,
                  primary_radius=None,secondary_radius=None,
-                 *args, **kwargs):
-        
-        super().__init__(name=name, version=version,  
-                         primary_radius=primary_radius,secondary_radius=secondary_radius,
-                         *args, **kwargs)
+                #  *args, **kwargs,
+                 ):
+        # super().__init__(name=name, version=version,  
+        #                  primary_radius=primary_radius,secondary_radius=secondary_radius,
+        #                  *args, **kwargs) 
+
         self.name = name
         self.version = version
 
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
 
+        self._EuclidPSF_basepath = '../data'
+
+        self._image_mask = None
+        self._pupil_mask = None
+
+        self.pupil = None
+        self.pupilopd = None  # This can optionally be set to a tuple indicating (filename, slice in datacube)
+
+        self.pupil_radius = None  # Set when loading FITS file in _get_optical_system
+
+        self.options = {}  # dict for storing other arbitrary options.
+
+        # filter_list   available filter names in order by wavelength for public api
+        # _filters      a dict of named tuples with name, filename, & default_nlambda with the filter name as the key
+        self.filter_list, self._filters = self._get_filter_list()
+        # choose a default filter, in case the user doesn't specify one
+        self.filter = self.filter_list[0]
+
         self._rotation = None
+
+        self._image_mask = None
+        self.image_mask_list = []
+        "List of available image_masks"
+
+        self._pupil_mask = None
+        self.pupil_mask_list = []
+        "List of available pupil_masks"
+
+        self.wfe_coefficients = None
+        "List of WFE coefficients"
+
+        self.pixelscale = None
+        "Detector pixel scale, in arcsec/pixel"
+        self._spectra_cache = {}  # for caching synphot results.
+
+        # n.b. subclasses must set these
+        self._detectors = {}
+        self._detector = None
+        # self._detector_npixels = 2048
+
+        ###############
 
     def __str__(self):
         return "<{name}: V{version}>".format(name=self.name, version=self.version)
@@ -49,8 +90,8 @@ class GenericTelescope(poppy.instrument.Instrument):
         """ return OpticalElement modeling wavefront aberrations for a given instrument,
         based on Zernike Polynomials description of the WF.
         """
-        if self.wfe_coefs_list is not None and sum(self.wfe_coefs_list )!=0: 
-            return poppy.ZernikeWFE(radius=self.pupil_radius, coefficients=self.wfe_coefs_list)
+        if self.wfe_coefficients is not None and sum(self.wfe_coefficients )!=0: 
+            return poppy.ZernikeWFE(radius=self.primary_radius, coefficients=self.wfe_coefficients)
         else : 
             return None
             # raise ValueError("No WFE coefficients provided for this instrument.")
@@ -124,13 +165,8 @@ class GenericTelescope(poppy.instrument.Instrument):
             tel_abberations = self._get_telescope_aberrations()
             optsys.add_pupil(tel_abberations)
 
-        # pupil_rms_wfe_nm = np.sqrt(np.mean(pupil_optic.opd[pupil_optic.amplitude == 1] ** 2)) * 1e9
-        # self._extra_keywords['TEL_WFE'] = (pupil_rms_wfe_nm, '[nm] Telescope pupil RMS wavefront error')
-
         if hasattr(pupil_optic, 'header_keywords'):
             self._extra_keywords.update(pupil_optic.header_keywords())
-
-        # self.pupil_radius = pupil_optic.pupil_diam / 2.0
 
         # add coord transform from entrance pupil to exit pupil
         optsys.add_inversion(axis='y', name='OTE exit pupil', hide=True)
@@ -187,29 +223,32 @@ class NewtonianTelescope(GenericTelescope):
 
     wfe_coefficients = [0.]
 
-    def __init__(self, name=name, version=version, 
+    def __init__(self, 
+                 name=name, version=version, 
                  primary_radius=primary_radius,secondary_radius=secondary_radius,
                  wfe_coefficients=wfe_coefficients,
-                 *args, **kwargs):
+                 *args, **kwargs
+                 ):
         
-        # super().__init__(name=name, version=version, 
-        #                  primary_radius=primary_radius,secondary_radius=secondary_radius,
-        #                  *args, **kwargs)
-        
-        GenericTelescope.__init__(name=name, version=version, 
+        super().__init__(name=name, version=version,  
                          primary_radius=primary_radius,secondary_radius=secondary_radius,
-                         wfe_coefficients=wfe_coefficients,
-                         *args, **kwargs)
+                         *args, **kwargs) 
+        
         self.name = name 
         self.version = version
 
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
 
+        # self.pixelscale = 0.05 # arcsec/pixel
+        self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
+
         self.wfe_coefficients = wfe_coefficients
 
         from .optics import NewtonianTelescopeAperture
-        self.pupil = NewtonianTelescopeAperture(primary_radius=primary_radius,secondary_radius=secondary_radius)
+        self.pupil = NewtonianTelescopeAperture(optical_system_version=version,
+                                                primary_radius=primary_radius,secondary_radius=secondary_radius
+                                                )
         self.pupil_radius = self.pupil.primary_radius # or primary_radius
 
         self.options['pupil_shift_x'] = 0.
@@ -221,41 +260,9 @@ class NewtonianTelescope(GenericTelescope):
     def _get_default_fov(self):
         """ Return default FOV in arcseconds """
         return self.pixelscale*32 # default for all versions
-        
 
-    # def get_optical_system(self,fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None,
-    #                        options=None):
-    #     pass
-        
-    def _get_optical_system(self, fft_oversample=2, detector_oversample=None, fov_arcsec=2, fov_pixels=None, options=None):
-        # invoke superclass version of this
-        # then add a few display tweaks
-        optsys = GenericTelescope.get_optical_system(self,
-                                                     fft_oversample=fft_oversample,
-                                                     detector_oversample=detector_oversample,
-                                                     fov_arcsec=fov_arcsec, fov_pixels=fov_pixels,
-                                                     options=options)
-        return optsys
-
-
-    def _get_telescope_pupil(self):
-        """ Return the telescope pupil, as an OpticalElement """
-        return self.pupil
-    
-    def _get_telescope_aberrations(self):
-        """ return OpticalElement modeling wavefront aberrations for a given instrument,
-        based on Zernike Polynomials description of the WF.
+    def _validate_config(self, **kwargs):
         """
-        # if not self.include_si_wfe:
-        #     return None
-        
-        # elif self.wfe_coefs_list is not None:
-        #     return poppy.ZernikeWFE(radius=self.pupil_radius, coefficients=self.wfe_coefs_list)
-        
-        # else:
-        #     raise ValueError("No WFE coefficients available for this instrument.")
-        if self.wfe_coefs_list is not None and sum(self.wfe_coefs_list )!=0: 
-            return poppy.ZernikeWFE(radius=self.pupil_radius, coefficients=self.wfe_coefs_list)
-        else : 
-            return None
-            # raise ValueError("No WFE coefficients available for this instrument.")
+        Validate instrument config for NIP
+        """
+        return super(NewtonianTelescope, self)._validate_config(**kwargs)

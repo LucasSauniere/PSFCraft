@@ -1,5 +1,4 @@
 
-
 import poppy
 
 import numpy as np
@@ -173,6 +172,7 @@ class GenericTelescope(poppy.instrument.Instrument):
 
         # add rotation at this point, if present - needs to be after the exit pupil inversion.
         # Sign convention: Here we are rotating the *wavefront* so the sign is opposite the _rotation attribute,
+        # print(self._rotation)
         if self._rotation is not None:
             optsys.add_rotation(-self._rotation, hide=True)
             optsys.planes[-1].wavefront_display_hint = 'intensity'
@@ -218,7 +218,7 @@ class NewtonianTelescope(GenericTelescope):
     name = "NewtonianTelescope"
     version = "1"
 
-    primary_radius = 1.0
+    primary_radius = 0.5
     secondary_radius = 0.1
 
     wfe_coefficients = [0.]

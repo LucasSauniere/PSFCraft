@@ -36,78 +36,86 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     """
 
     def __init__(self, optical_system_version='1',
-                 primary_radius=1.0,secondary_radius=0.1,
+                 primary_radius=0.5,secondary_radius=0.1,
                  *args, **kwargs):
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
         self.primary_diameter = 2*primary_radius  # Diameter of the primary mirror
         self.secondary_diameter = 2*secondary_radius # Diameter of the secondary mirror
 
-        poppy.CompoundAnalyticOptic.__init__(self, self.get_optical_system(optical_system_version=optical_system_version),
-                                            name='NewtonianTelescopeAperture')
-        
+        poppy.CompoundAnalyticOptic.__init__(self, self.get_optical_system(optical_system_version=optical_system_version,*args,**kwargs),
+                                            name='NewtonianTelescopeAperture V'+optical_system_version)
+
+        # Work in progress here to make the version 2 work.
+        # if optical_system_version != "2" : # Thus the supplied optics list to CompoundAnalyticOptic contains AnalyticOptics only
+        #     poppy.CompoundAnalyticOptic.__init__(self, self.get_optical_system(optical_system_version=optical_system_version,*args,**kwargs),
+        #                                     name='NewtonianTelescopeAperture V'+optical_system_version)  
+        # else : # In the version 3, we use poppy.ArrayOpticalElement which is not an AnalyticOptic
+        #     self.get_optical_system(optical_system_version=optical_system_version,*args,**kwargs)
+        #     self.name = 'NewtonianTelescopeAperture V'+optical_system_version
+
         
     def get_optical_system(self,optical_system_version = '1',*args,**kwargs):
         """
         Wrapper to return the optical system for a given version of a Newtonian Telescope aperture.
         """
-        return getattr(self, f'optical_compounds_v{optical_system_version}')(*args,**kwargs)
+        if "1_" in optical_system_version: #Thus the number after the version 
+            version , N_branches = optical_system_version.split('_')
+            return getattr(self, f'optical_compounds_v{version}')(int(N_branches),*args,**kwargs)
+        else : 
+            return getattr(self, f'optical_compounds_v{optical_system_version}')(*args,**kwargs)
     
-    def optical_compounds_v1(self,branches_thickness=0.02):
+    def optical_compounds_v1(self,N_branches = 3,branches_thickness=0.02):
         '''
         Secondary held by 3 rectilinear supports evenly space.
         '''
-        N_branches = 3
+        
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
         second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
                                                     support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
-                                                    support_width=3*[branches_thickness],
+                                                    support_width=N_branches*[branches_thickness],
                                                     )
         return [first,second]
 
-    def optical_compounds_v2(self):
-        # Need to add a parameter 'branches_thickness'
-        '''
-        Secondary held by a circular support on one side.
-        '''
-        
-        from astropy import units as u
-        # Define arrays
-        npix = 512
-        trans = np.zeros((npix, npix))
-        opd = np.zeros((npix, npix))
+    # def optical_compounds_v2(self):
+    #     # Need to add a parameter 'branches_thickness'
+    #     '''
+    #     Secondary held by a circular support on one side.
+    #     '''
+    #     from astropy import units as u
+    #     # Define arrays
+    #     npix = 512
+    #     trans = np.zeros((npix, npix))
+    #     opd = np.zeros((npix, npix))
 
-        pix_scale = (1.8/npix) # m/pixel and 1.8 is the default diameter of the display
+    #     pix_scale = (1.8/npix) # m/pixel and 1.8 is the default diameter of the display
 
-        # from .utils import draw_circular_mask
+    #     # from .utils import draw_circular_mask
 
-        def m2pix(m):
-            return int(m/pix_scale)
+    #     def m2pix(m):
+    #         return int(m/pix_scale)
 
-        x_center = y_center = npix // 2
-        width_support = 0.02
-        r3 = (self.primary_radius - self.secondary_radius)/2
+    #     x_center = y_center = npix // 2
+    #     width_support = 0.02
+    #     r3 = (self.primary_radius - self.secondary_radius)/2
 
-        mask1 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.primary_radius))
-        mask2 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3))
-        mask3 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3)-m2pix(width_support))
-        mask4 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.secondary_radius))
+    #     mask1 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.primary_radius))
+    #     mask2 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3))
+    #     mask3 = draw_circular_mask(npix, x0= x_center, y0= y_center - m2pix(self.secondary_radius)-m2pix(r3), radius=m2pix(r3)-m2pix(width_support))
+    #     mask4 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.secondary_radius))
 
-        trans = np.zeros((npix, npix))
-        # final_mask = mask1
-        # final_mask = ~mask2
-        # final_mask = (~mask2 & mask1 | mask3)
-        final_mask = (~mask2 & mask1 | mask3) & ~mask4
-        trans[final_mask] = 1  # Set annulus pixels to 1 or any desired value
-        # plot_mask(trans)
+    #     trans = np.zeros((npix, npix))
 
-        # Create an optic using those arrays
-        complex_optic = poppy.ArrayOpticalElement(transmission=trans,
-                                                opd=opd,
-                                                name='Circular Curved Spider',
-                                                pixelscale = pix_scale*u.m/u.pixel
-                                                )
-        return [complex_optic]
+    #     final_mask = (~mask2 & mask1 | mask3) & ~mask4
+    #     trans[final_mask] = 1  # Set annulus pixels to 1 or any desired value
+
+    #     # Create an optic using those arrays
+    #     complex_optic = poppy.ArrayOpticalElement(transmission=trans,
+    #                                             opd=opd,
+    #                                             name='Circular Curved Spider',
+    #                                             pixelscale = pix_scale*u.m/u.pixel
+    #                                             )
+    #     return complex_optic
     
     def optical_compounds_v3(self,branches_thickness=0.02):
         '''

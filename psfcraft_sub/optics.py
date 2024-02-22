@@ -58,8 +58,8 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         Secondary held by 3 rectilinear supports evenly space.
         '''
         N_branches = 3
-        first = poppy.CircularAperture(radius=self.primary_radius)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+        first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
+        second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
                                                     support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
                                                     support_width=3*[branches_thickness],
                                                     )
@@ -114,8 +114,8 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         4 branches spider.
         '''
         N_branches = 4
-        first = poppy.CircularAperture(radius=self.primary_radius)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+        first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
+        second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
                                                     support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
                                                     support_width=N_branches*[branches_thickness],
                                                     )
@@ -126,8 +126,8 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     #     '''
     #     4 branches spider with secondary held by curved supports.
     #     '''
-    #     first = poppy.CircularAperture(radius=self.primary_radius)
-    #     second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+    #     first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
+    #     second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
     #                                                 support_angle=[0,90,180,270], # counterclockwise starting from top 
     #                                                 support_width=[0.018, 0.018, 0.018, 0.018],
     #                                                 support_offset_x=[0.009, 0.042, -0.012, 0],
@@ -139,8 +139,8 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         '''
         4 branches spider with shifted branches tangent to secondary mirror.
         '''
-        first = poppy.CircularAperture(radius=self.primary_radius)
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+        first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
+        second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
                                                     support_angle=[0,90,180,270], # counterclockwise starting from top
                                                     support_width=4*[branches_thickness],
                                                     support_offset_x=[self.secondary_radius, 0, -self.secondary_radius, 0],
@@ -156,13 +156,13 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         '''
         8 branches spider with shifted branches joining the secondary mirror in 4 distincts and equally spaced points (star shape).
         '''
-        first = poppy.CircularAperture(radius=self.primary_radius)
+        first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
         alpha = np.rad2deg(np.arctan(1/(np.sqrt(2)*self.primary_radius/self.secondary_radius-1)))
         delta = self.secondary_radius/np.sqrt(2)
         angles = [90*(i//2)+alpha if i%2==0 else 90*(i//2)-alpha for i in range(8)]
         offsets_x = [delta,-delta,-delta,-delta,-delta, delta, delta, delta]
         offsets_y = [delta, delta, delta,-delta,-delta,-delta,-delta, delta]
-        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+        second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
                                                     support_angle=angles, # clockwise starting from top 
                                                     support_width=8*[branches_thickness],
                                                     support_offset_x=offsets_x,

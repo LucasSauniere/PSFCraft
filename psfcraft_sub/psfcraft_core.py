@@ -8,6 +8,9 @@ from collections import OrderedDict
 import logging
 _log = logging.getLogger('psfcraft')
 
+poppy.conf.use_multiprocessing = True
+poppy.conf.use_fftw = False
+
 class GenericTelescope(poppy.instrument.Instrument):
     name = "GenericTelescope"
     version = None
@@ -176,21 +179,6 @@ class GenericTelescope(poppy.instrument.Instrument):
         if self._rotation is not None:
             optsys.add_rotation(-self._rotation, hide=True)
             optsys.planes[-1].wavefront_display_hint = 'intensity'
-
-        # # ---- Add defocus if requested
-        # if 'defocus_waves' in options:
-        #     defocus_waves = options['defocus_waves']
-        #     defocus_wavelength = float(options['defocus_wavelength']) if 'defocus_wavelength' in options else 2.0e-6
-        #     _log.info(f"Adding defocus of {defocus_waves:.3f} waves at {defocus_wavelength*1e6:.3f} microns" )
-        #     lens = poppy.ThinLens(
-        #         name='Defocus',
-        #         nwaves=defocus_waves,
-        #         reference_wavelength=defocus_wavelength,
-        #         radius=self.pupil_radius
-        #     )
-        #     optsys.add_pupil(optic=lens)
-        #     self._extra_keywords['DEFOCUS'] = (defocus_waves, '# of waves of defocus added')
-        #     self._extra_keywords['DEFOC_WL'] = (defocus_wavelength, 'Wavelength reference for defocus added')
 
         # --- add the detector element.
         if fov_pixels is None:

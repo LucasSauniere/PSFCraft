@@ -67,7 +67,7 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     
     def optical_compounds_v1(self,N_branches = 3,branches_thickness=0.02):
         '''
-        Secondary held by 3 rectilinear supports evenly space.
+        Secondary held by 3 rectilinear supports evenly spaced.
         '''
         
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)

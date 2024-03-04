@@ -58,21 +58,32 @@ def generate_coefficients(wfe_budget,
 
 ############################### MAIN HANDLERS ###############################
 
-
-def psf_computation(optics_name,
-                    optics_version,
-                    size_psf,
-                    N_psfs,
+# def optical_system_initiator(self):
+#     import importlib
+#     func_obj = importlib.import_module('psfcraft_core.'+self.optics_name)
+#     self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
+#                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+#                 wfe_coefficients=[0.])
+        
+def psf_computation(object,
                     wfe_budget,
                     source,
-                    filter,
-                    sampling_wl,
-                    *args,**kwargs):
-    PSF
-    return psf
+                    sampling_wl):
+    object.wfe_coefficients = wfe_budget
+    if sampling_wl is not None: 
+        # Then polychromatic case
+        pass
+    else : 
+        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
+    
+    return wfe_budget,psf_sup.data,psf_sub.data
 
-def psf_computation_parallel(*args,**kwargs):
-    pass
+def psf_computation_parallel(args):
+    """
+    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
+    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
+    """
+    return psf_computation(*args)
 
 class PSF_Generator : 
     """
@@ -172,9 +183,13 @@ class PSF_Generator :
         else : 
             self.source = float(self.source)
 
+        self.obj = None
+
     def optical_system_initiator(self):
-        import importlib
-        func_obj = importlib.import_module('psfcraft_core.'+self.optics_name)
+        # import importlib
+        from psfcraft_sub import psfcraft_core
+        # func_obj = importlib.import_module('psfcraft_core'+self.optics_name)
+        func_obj = getattr(psfcraft_core, self.optics_name)
         self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
                  primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
                  wfe_coefficients=[0.])
@@ -236,22 +251,23 @@ class PSF_Generator :
         if not(self.existing_file()):
 
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
+            all_psfs_oversamp = np.zeros([self.N_psfs, int(4*self.size_psf), int(4*self.size_psf)])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
 
             # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_name,self.optics_version) for _ in range(self.N_psfs)]
+            items = [(self.obj,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.sampling_wl) for _ in range(self.N_psfs)]
 
             with Pool(cpu_count()-1) as pool :
                 results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
 
                 for i,result in enumerate(results):
-                    all_weights[i] , all_psfs[i] = result
+                    all_weights[i] , all_psfs_oversamp[i], all_psfs[i] = result
 
             # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
 
             self.spectral_types = None # To implement
 
-            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_computation(self.obj,[0], self.source,self.sampling_wl )[1] # second argument is the psf and first one is the weights
             psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
             # print('type psf no aberration : ',type(psf_wo_aberration))
@@ -297,6 +313,7 @@ class PSF_Generator :
 
                 # Creating data group
                 data_group = hf.create_group("DATA")
+                data_group.create_dataset('all_psfs_oversamp', data=all_psfs_oversamp)
                 data_group.create_dataset('all_psfs', data=all_psfs)
                 data_group.create_dataset('all_weights', data=all_weights)
 
@@ -311,11 +328,80 @@ class PSF_Generator :
             print("Can't write in the BDD, it already exists.")
             exit()
 
+class PSF_Reader: # Written by Copilot 
+    """
+    This class is used to read the PSFs from a file.
+    """
 
+    def __init__(self, filename_psfs):
+        self.filename_psfs = filename_psfs
+        optics_name = filename_psfs.split("_")[0]
+        self.filepath = os.path.join(get_path_data(optics_name),filename_psfs)
+        if not os.path.exists(self.filepath):
+            raise FileNotFoundError(f"File not found: {self.filepath}")
+        self.file = h5py.File(self.filepath, 'r')
+
+        self.size_psf = self.file['METADATA']['size_psf'][()]
+        self.N_orders = self.file['METADATA']['n_orders'][()]
+        self.N_psfs = self.file['METADATA']['n_psfs'][()]
+        self.max_J = self.file['METADATA']['max_J'][()]
+        self.wfe_budget = self.file['METADATA']['wfe_budget'][()]
+        self.chromatism = self.file['METADATA']['chromatism'][()]
+
+        if self.chromatism == 'poly':
+            self.sampling_wl = self.file['METADATA']['sampling_wl'][()]
+            self.spectral_types = self.file['METADATA']['spectral_types'][()]
+        else:
+            self.source = self.file['METADATA']['wavelength'][()]
+
+        self.all_psfs = self.file['DATA']['all_psfs'][()]
+        self.all_oversamp_psfs = self.file['DATA']['all_psfs_oversamp'][()]
+        self.all_weights = self.file['DATA']['all_weights'][()]
+
+        self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]
+
+    def get_psf(self, index):
+        """
+        Returns the PSF at the given index.
+        """
+        return self.all_psfs[index]
+
+    def get_weight(self, index):
+        """
+        Returns the weight at the given index.
+        """
+        return self.all_weights[index]
+
+    def get_psf_wo_aberration(self):
+        """
+        Returns the PSF without aberration.
+        """
+        return self.psf_wo_aberration
+
+    def get_psf_and_weight(self, index):
+        """
+        Returns the PSF and the weight at the given index.
+        """
+        return self.all_weights[index], self.all_psfs[index]
+
+    def get_psf_and_weight_and_spectral_type(self, index):
+        """
+        Returns the PSF, the weight and the spectral type at the given index.
+        """
+        return self.all_weights[index], self.all_psfs[index], self.spectral_types[index]
 
 ############################### DISPLAY_UTILS ###############################
 
 from poppy.utils import imshow_with_mouseover, measure_centroid
+from matplotlib import colors
+def plot_psf(image):
+    """
+    Plots a PSF image.
+    """
+    plt.figure(figsize=(10,10))
+    plt.imshow(image, norm=colors.LogNorm(), cmap='jet')
+    plt.colorbar(fraction=0.046, pad=0.04)
+    plt.show()
 
 def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 scale='log', cmap=None, title=None, imagecrop=None,

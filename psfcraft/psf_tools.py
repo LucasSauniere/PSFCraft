@@ -294,6 +294,7 @@ class PSF_Reader: # Written by Copilot
             self.source = self.file['METADATA']['wavelength'][()]
 
         self.all_psfs = self.file['DATA']['all_psfs'][()]
+        self.all_oversamp_psfs = self.file['DATA']['all_psfs_oversamp'][()]
         self.all_weights = self.file['DATA']['all_weights'][()]
 
         self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]

@@ -1,10 +1,38 @@
 
-import h5py 
-from multiprocessing import Pool, cpu_count
+from psfcraft_sub.utils import PSF_Generator
+
+OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
+OPTICS_VERSION_DEFAULT = '0'
+OPTICS_PRIMARY_RADIUS = 0.5
+OPTICS_SECONDARY_RADIUS = 0.1
+
+SIZE_PSF = 32
+N_PSFS = int(1e4)
+WFE_BUDGET = [0, 100,100, 50,50,50]
+
+SOURCE_DEFAULT = 2e-6
+CHROMATISM = 'mono'
+
+FILTER_DEFAULT = None
+SAMPLING_WL_DEFAULT = None
 
 if __name__=="__main__":
-    
 
-    name=name, version=version, 
-    primary_radius=primary_radius,secondary_radius=secondary_radius,
-    wfe_coefficients=wfe_coefficients,
+    psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
+                optics_version = OPTICS_VERSION_DEFAULT,
+                optics_primary_radius = OPTICS_PRIMARY_RADIUS,
+                optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
+
+                size_psf = SIZE_PSF,
+                N_psfs = N_PSFS,
+                wfe_budget = WFE_BUDGET,
+                
+                source = SOURCE_DEFAULT, 
+                chromatism = CHROMATISM,
+
+                filter = FILTER_DEFAULT, 
+                sampling_wl = SAMPLING_WL_DEFAULT 
+                )
+    
+    psf_gen.optical_system_initiator()
+    psf_gen.write_database_hdf5()

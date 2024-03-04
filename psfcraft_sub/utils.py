@@ -59,53 +59,65 @@ def generate_coefficients(wfe_budget,
 ############################### MAIN HANDLERS ###############################
 
 
-def psf_computation(*args,**kwargs):
-    pass
+def psf_computation(optics_name,
+                    optics_version,
+                    size_psf,
+                    N_psfs,
+                    wfe_budget,
+                    source,
+                    filter,
+                    sampling_wl,
+                    *args,**kwargs):
+    PSF
+    return psf
 
 def psf_computation_parallel(*args,**kwargs):
     pass
 
 class PSF_Generator : 
-    # """
-    # This class is used to generate a database of PSFs.
-    # First we must set the parameters of the PSFs we want to generate.
-    # Then we can generate the PSFs and save them in a file.
+    """
+    This class is used to generate a database of PSFs.
+    First we must set the parameters of the PSFs we want to generate.
+    Then we can generate the PSFs and save them in a file.
 
-    # Parameters
-    # ----------
-    # optics_name : str
-    #     Name of the optical system. By default, it is Euclid.
-    #     Options : Euclid
-    # optics_version : str
-    #     Version of the optical system. By default, it is v1. 
-    #     The optical version is contained in psf_tools.py and might be updated.
+    Parameters
+    ----------
+    optics_name : str
+        Name of the optical system. By default, it is NewtonianTelescope.
+        Options : Euclid
+    optics_version : str
+        Version of the optical system. By default, it is 0, so no struts. 
+        The optical version is contained in psfcraft_core.py and might be updated.
     
-    # size_psf : int
-    #     Size of the PSFs in pixels. The PSFs are square so only one parameter is needed.
-    # N_psfs : int
-    #     Total number of PSFs to generate for the dataset.
-    # wfe_budget : list
-    #     List of the WFE budget for each Zernike coefficient. 
-    #     The coefficients are ordered according to Noll's indexation.
+    size_psf : int
+        Size of the PSFs in pixels. The PSFs are square so only one parameter is needed.
+    N_psfs : int
+        Total number of PSFs to generate for the dataset.
+    wfe_budget : list
+        List of the WFE budget for each Zernike coefficient. 
+        The coefficients are ordered according to Noll's indexation.
     
-    # source : float or list
-    #     If source is a float, it is the wavelength of the monochromatic source in nanometers.
-    #     If source is a list, it must be 'random_uniform' or 'random_normal'.
-    #     In the first case, the source is a random spectral type with equal probability.
-    #     In the second case, the source is a random spectral type with a normal distribution.
+    source : float or list
+        If source is a float, it is the wavelength of the monochromatic source in nanometers.
+        If source is a list, it must be 'random_uniform' or 'random_normal'.
+        In the first case, the source is a random spectral type with equal probability.
+        In the second case, the source is a random spectral type with a normal distribution.
 
-    # filter : None, str or list
-    #     Filter used for the PSFs. By default, it is None
-    #     Options : None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks' or [bound_inf_bound_sup] in nm (to be implemented)
+    filter : None, str or list
+        Filter used for the PSFs. By default, it is None
+        Options : None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks' or [bound_inf_bound_sup] in nm (to be implemented)
 
-    # sampling_wl : None, int or str
-    #     Sampling wavelength for the spectra in nanometers. As the default source is monochromatic, sampling_wl is set to None.
-    #     Could be set to "non-linear" to have a non-linear sampling of the spectra (could be useful for emission or absorption lines).
+    sampling_wl : None, int or str
+        Sampling wavelength for the spectra in nanometers. As the default source is monochromatic, sampling_wl is set to None.
+        Could be set to "non-linear" to have a non-linear sampling of the spectra (could be useful for emission or absorption lines).
 
-    # """
+    """
 
     OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
     OPTICS_VERSION_DEFAULT = '0'
+
+    OPTICS_PRIMARY_RADIUS = 0.5 # Meters
+    OPTICS_SECONDARY_RADIUS = 0.1 # Meters
 
     SIZE_PSF = 32
     N_PSFS = int(1e3)
@@ -122,6 +134,8 @@ class PSF_Generator :
     def __init__(self, 
                 optics_name = OPTICS_NAME_DEFAULT,
                 optics_version = OPTICS_VERSION_DEFAULT,
+                optics_primary_radius = OPTICS_PRIMARY_RADIUS,
+                optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
 
                 size_psf = SIZE_PSF,
                 N_psfs = N_PSFS,
@@ -138,6 +152,8 @@ class PSF_Generator :
 
         self.optics_name = optics_name
         self.optics_version = optics_version
+        self.optics_primary_radius = float(optics_primary_radius)
+        self.optics_secondary_radius = float(optics_secondary_radius)
 
         self.path = get_path_data(self.optics_name)
 
@@ -156,6 +172,12 @@ class PSF_Generator :
         else : 
             self.source = float(self.source)
 
+    def optical_system_initiator(self):
+        import importlib
+        func_obj = importlib.import_module('psfcraft_core.'+self.optics_name)
+        self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
+                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+                 wfe_coefficients=[0.])
 
     def filename_builder(self,extension):
         """
@@ -202,8 +224,6 @@ class PSF_Generator :
                 print("File not removed.")
                 return True
         return False
-    
-
 
     def write_database_hdf5(self):
         self.file_extension = ".hdf5"
@@ -295,7 +315,7 @@ class PSF_Generator :
 
 ############################### DISPLAY_UTILS ###############################
 
-from poppy import imshow_with_mouseover, measure_centroid
+from poppy.utils import imshow_with_mouseover, measure_centroid
 
 def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 scale='log', cmap=None, title=None, imagecrop=None,

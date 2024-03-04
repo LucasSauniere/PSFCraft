@@ -9,6 +9,17 @@ import poppy
 import logging
 _log = logging.getLogger('psfcraft')
 
+from multiprocessing import Pool, cpu_count
+
+import os
+global_path = "/datadec/cppm/sauniere/PSFCraft"
+
+get_path_data = lambda optics_name : os.path.join(global_path,optics_name,'Datasets')
+get_path_model = lambda optics_name : os.path.join(global_path,optics_name,'Models')
+
+from tqdm import tqdm
+
+import h5py
 
 ############################### DICTIONNARIES ###############################
 
@@ -33,117 +44,258 @@ Optical_aberration_names_short = Optical_aberration_names
 for old,new in Aberrations_abbreviations:
     Optical_aberration_names_short = [abb.replace(old,new) for abb in Optical_aberration_names_short]
 
-############################### DISPLAY_UTILS ###############################
+############################### ZERNIKE UTILS ###############################
 
-
-def imshow_with_mouseover(image0, ax=None, *args, **kwargs):
-    """Wrapper for matplotlib imshow that displays the value under the
-    cursor position
-
-    Wrapper for pyplot.imshow that sets up a custom mouseover display
-    formatter so that mouse motions over the image are labeled in the
-    status bar with pixel numerical value as well as X and Y coords.
+def generate_coefficients(wfe_budget, 
+                          sec_factor=1.0):
     """
-    if ax is None:
-        ax = plt.gca()
-
-    # image = accel_math.ensure_not_on_gpu(image0)
-    image = image0.copy()
-
-    ax.imshow(image, *args, **kwargs)
-    aximage = ax.images[0].properties()['array']
-    # need to account for half pixel offset of array coordinates for mouseover relative to pixel center,
-    # so that the whole pixel from e.g. ( 1.5, 1.5) to (2.5, 2.5) is labeled with the coordinates of pixel (2,2)
-
-    # We use the extent and implementation to map back from the data coord to pixel coord
-    # There is probably an easier way to do this...
-    imext = ax.images[0].get_extent()  # returns [-X, X, -Y, Y]
-    imsize = ax.images[0].get_size()  # returns [sY, sX]g
-
-    def report_pixel(x, y):
-        # map data coords back to pixel coords
-        # and be sure to clip appropriately to avoid array bounds errors
-        img_y = np.floor((y - imext[2]) / (imext[3] - imext[2]) * imsize[0])
-        img_y = int(img_y.clip(0, imsize[0] - 1))
-
-        img_x = np.floor((x - imext[0]) / (imext[1] - imext[0]) * imsize[1])
-        img_x = int(img_x.clip(0, imsize[1] - 1))
-
-        return "(%6.3f, %6.3f)     %-12.6g" % (x, y, aximage[img_y, img_x])
-
-    ax.format_coord = report_pixel
-    return ax
-
-def measure_centroid(HDUlist_or_filename=None, ext=0, slice=0, boxsize=20, verbose=False, units='pixels',
-                     relativeto='origin', **kwargs):
-    """ Measure the center of an image via center-of-mass
-
-    The centroid method used is the floating-box center of mass algorithm by
-    Jeff Valenti et al., which has been adopted for JWST target acquisition
-    measurements on orbit.
-    See JWST technical reports JWST-STScI-001117 and JWST-STScI-001134 for details.
-
-    Parameters
-    ----------
-    HDUlist_or_filename : string
-        Either a fits.HDUList object or a filename of a FITS file on disk
-    ext : int
-        Extension in that FITS file
-    slice : int, optional
-        If that extension is a 3D datacube, which slice (plane) of that datacube to use
-    boxsize : int
-        Half box size for centroid
-    relativeto : string
-        either 'origin' for relative to pixel (0,0) or 'center' for relative to image center. Default is 'origin'
-    units : string
-        either 'pixels' for position in pixels or 'arcsec' for arcseconds.
-        Relative to the relativeto parameter point in either case.
-    verbose : bool
-        Be more verbose
-
-
-    Returns
-    -------
-    CoM : array_like
-        [Y, X] coordinates of center of mass.
-
+    Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
     """
-    from poppy.fwcentroid import fwcentroid
+    return np.random.uniform(
+        low=-1e-9 * np.array(wfe_budget) * sec_factor,
+        high=1e-9 * np.array(wfe_budget) * sec_factor
+    )
 
-    if isinstance(HDUlist_or_filename, str):
-        HDUlist = fits.open(HDUlist_or_filename)
-        image = HDUlist[ext].data
-    elif isinstance(HDUlist_or_filename, fits.HDUList):
-        HDUlist = HDUlist_or_filename
-        image = HDUlist[ext].data
-    elif isinstance(HDUlist_or_filename, (np.ndarray)):
-        HDUlist = None
-        image = HDUlist_or_filename
-    else:
-        raise ValueError("input must be a filename or HDUlist or numpy array")
+############################### MAIN HANDLERS ###############################
 
 
-    if image.ndim >= 3:  # handle datacubes gracefully
-        image = image[slice, :, :]
+def psf_computation(*args,**kwargs):
+    pass
 
-    cent_of_mass = fwcentroid(image, halfwidth=boxsize, **kwargs)
+def psf_computation_parallel(*args,**kwargs):
+    pass
 
-    if verbose:
-        print("Center of mass: (%.4f, %.4f)" % (cent_of_mass[1], cent_of_mass[0]))
+class PSF_Generator : 
+    # """
+    # This class is used to generate a database of PSFs.
+    # First we must set the parameters of the PSFs we want to generate.
+    # Then we can generate the PSFs and save them in a file.
 
-    if relativeto == 'center':
-        imcen = np.array([(image.shape[0] - 1) / 2., (image.shape[1] - 1) / 2.])
-        cent_of_mass = tuple(np.array(cent_of_mass) - imcen)
+    # Parameters
+    # ----------
+    # optics_name : str
+    #     Name of the optical system. By default, it is Euclid.
+    #     Options : Euclid
+    # optics_version : str
+    #     Version of the optical system. By default, it is v1. 
+    #     The optical version is contained in psf_tools.py and might be updated.
+    
+    # size_psf : int
+    #     Size of the PSFs in pixels. The PSFs are square so only one parameter is needed.
+    # N_psfs : int
+    #     Total number of PSFs to generate for the dataset.
+    # wfe_budget : list
+    #     List of the WFE budget for each Zernike coefficient. 
+    #     The coefficients are ordered according to Noll's indexation.
+    
+    # source : float or list
+    #     If source is a float, it is the wavelength of the monochromatic source in nanometers.
+    #     If source is a list, it must be 'random_uniform' or 'random_normal'.
+    #     In the first case, the source is a random spectral type with equal probability.
+    #     In the second case, the source is a random spectral type with a normal distribution.
 
-    if units == 'arcsec':
-        try : 
-            pixelscale = HDUlist[ext].header['PIXELSCL']
-            cent_of_mass = tuple(np.array(cent_of_mass) * pixelscale)
-            return pixelscale,cent_of_mass
-        except :
-            return None,cent_of_mass
+    # filter : None, str or list
+    #     Filter used for the PSFs. By default, it is None
+    #     Options : None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks' or [bound_inf_bound_sup] in nm (to be implemented)
+
+    # sampling_wl : None, int or str
+    #     Sampling wavelength for the spectra in nanometers. As the default source is monochromatic, sampling_wl is set to None.
+    #     Could be set to "non-linear" to have a non-linear sampling of the spectra (could be useful for emission or absorption lines).
+
+    # """
+
+    OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
+    OPTICS_VERSION_DEFAULT = '0'
+
+    SIZE_PSF = 32
+    N_PSFS = int(1e3)
+    WFE_BUDGET = [0, 100,100, 50,50,50]
+    # WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
+
+    SOURCE_DEFAULT = 2e-6
+    CHROMATISM = 'mono'
+    
+    FILTER_DEFAULT = None
+    SAMPLING_WL_DEFAULT = None
+
+
+    def __init__(self, 
+                optics_name = OPTICS_NAME_DEFAULT,
+                optics_version = OPTICS_VERSION_DEFAULT,
+
+                size_psf = SIZE_PSF,
+                N_psfs = N_PSFS,
+                wfe_budget = WFE_BUDGET,
+                
+                source = SOURCE_DEFAULT, 
+                chromatism = CHROMATISM,
+
+                filter = FILTER_DEFAULT, 
+                sampling_wl = SAMPLING_WL_DEFAULT 
+                
+                ):
+
+
+        self.optics_name = optics_name
+        self.optics_version = optics_version
+
+        self.path = get_path_data(self.optics_name)
+
+        self.size_psf = int(size_psf)
+        self.N_psfs = int(N_psfs)
+        self.wfe_budget = wfe_budget # Should be given in nanometers
+        self.N_orders = len(wfe_budget) # Number of Zernike coefficients but also the maximum order of Zernike polynomials in Noll's indexation.
+
+        self.source = source
+        self.filter = filter
+        self.sampling_wl = sampling_wl # Should be given in nanometers
+
+        self.chromatism = chromatism
+        if self.chromatism == 'poly':
+            self.sampling_wl = sampling_wl
+        else : 
+            self.source = float(self.source)
+
+
+    def filename_builder(self,extension):
+        """
+        Builds the filename of the PSFs, containing all the parameters AND the extension.
+        Should be called inside each method that writes a file.
+        """
+        # print(self.chromatism)
+        # Name of the file containing the PSFs
+        filename_psfs = None
+        filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
+        filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
+        filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
+        filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
+        filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
+        
+        if self.chromatism == 'poly':
+            filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+        else : 
+            wavelength_format = str(int(self.source*1e9))
+            # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
+            filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
+
+        # Now we add the extension
+        filename_psfs += extension
+        self.filename_psfs = filename_psfs
+    
+        # return filename_psfs
+        
+
+    def existing_file(self):
+        print("\n\n")
+        self.filepath = os.path.join(self.path, self.filename_psfs)
+        # If the file already exists, ask the user if they want to replace it
+        if os.path.exists(self.filepath):
+            print("File already exists.")
+            remove = input("Do you want to remove it? (y/n) ").lower()
+            while remove not in ["y","n"]:
+                remove = input("Do you want to remove it? (y/n) ").lower()
+            if remove == "y":
+                os.remove(self.filepath)
+                print("File removed.")
+                return False
+            else:
+                print("File not removed.")
+                return True
+        return False
     
 
+
+    def write_database_hdf5(self):
+        self.file_extension = ".hdf5"
+        self.filename_builder(self.file_extension)
+
+        print("\nComputation started !")
+        print('Path data : ',self.path)
+        print('Filename data : ',self.filename_psfs)
+
+        if not(self.existing_file()):
+
+            all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
+            all_weights = np.zeros([self.N_psfs,self.N_orders])
+
+            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.optics_name,self.optics_version) for _ in range(self.N_psfs)]
+
+            with Pool(cpu_count()-1) as pool :
+                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
+
+                for i,result in enumerate(results):
+                    all_weights[i] , all_psfs[i] = result
+
+            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+
+            self.spectral_types = None # To implement
+
+            psf_wo_aberration = psf_computation( self.size_psf , [0], self.source,self.optics_name, self.optics_version )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
+            
+            # print('type psf no aberration : ',type(psf_wo_aberration))
+            # Need to save this psf_wo_aberration in the hdf file
+            print("\nComputation finished !")
+            print("Saving the PSFs in ",self.filepath)
+
+            with h5py.File(self.filepath, 'w') as hf:
+                # Creating metadata group
+                metadata_group = hf.create_group("METADATA")
+                metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
+
+                metadata_group.create_dataset('size_psf', data=self.size_psf)
+                metadata_group['size_psf'].attrs['unit'] = 'pixels'
+
+                metadata_group.create_dataset('n_orders', data=self.N_orders)
+                metadata_group['n_orders'].attrs['unit'] = 'Noll index'
+
+                metadata_group.create_dataset('n_psfs', data=self.N_psfs)
+
+                metadata_group.create_dataset('max_J', data=self.N_orders)
+                metadata_group['max_J'].attrs['unit'] = 'Noll index'
+
+                metadata_group.create_dataset('wfe_budget', data=self.wfe_budget)
+                metadata_group['wfe_budget'].attrs['unit'] = 'nanometers'
+
+                metadata_group.create_dataset('chromatism', data=self.chromatism)
+
+                if self.chromatism == 'poly':
+                    metadata_group.create_dataset('sampling_wl', data=self.sampling_wl)
+                    metadata_group['sampling_wl'].attrs['unit'] = 'nanometers'
+
+                    if isinstance(self.sampling_wl, list) and self.sampling_wl == 'non-linear':
+                        metadata_group.create_dataset('wavelengths_source', data=self.source_wavelength)
+                        metadata_group['wavelengths_source'].attrs['unit'] = 'nanometers'
+
+                    metadata_group.create_dataset('spectral_types', data=self.spectral_types)
+
+                else:
+                    # Monochromatic source case
+                    metadata_group.create_dataset('wavelength', data=self.source)
+                    metadata_group['wavelength'].attrs['unit'] = 'nanometers'
+
+                # Creating data group
+                data_group = hf.create_group("DATA")
+                data_group.create_dataset('all_psfs', data=all_psfs)
+                data_group.create_dataset('all_weights', data=all_weights)
+
+                if self.chromatism == 'poly':
+                    # Creating unitary group
+                    unitary_group = hf.create_group("UNITARY")
+                    unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
+                    unitary_group.create_dataset('spectral_types', data=self.spectral_types)
+
+            print("\nDataset successfully saved !\n")
+        else : 
+            print("Can't write in the BDD, it already exists.")
+            exit()
+
+
+
+############################### DISPLAY_UTILS ###############################
+
+from poppy import imshow_with_mouseover, measure_centroid
 
 def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 scale='log', cmap=None, title=None, imagecrop=None,

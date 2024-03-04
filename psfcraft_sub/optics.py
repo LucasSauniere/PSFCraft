@@ -65,6 +65,17 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         else : 
             return getattr(self, f'optical_compounds_v{optical_system_version}')(*args,**kwargs)
     
+    def optical_compounds_v0(self):
+        '''
+        Secondary without supports.
+        '''
+        first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
+        second = poppy.SecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,                             
+                                                    n_supports=0
+                                                    )
+        return [first,second]
+    
+    
     def optical_compounds_v1(self,N_branches = 3,branches_thickness=0.02):
         '''
         Secondary held by 3 rectilinear supports evenly spaced.

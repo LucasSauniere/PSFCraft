@@ -100,7 +100,7 @@ class GenericTelescope(poppy.instrument.Instrument):
         
 
     def _get_optical_system(self, fft_oversample=2, detector_oversample=None,
-                            fov_arcsec=10, fov_pixels=None, options=None):
+                            fov_arcsec=2, fov_pixels=None, options=None):
         """ Return an OpticalSystem instance corresponding to the instrument as currently configured.
 
         When creating such an OpticalSystem, you must specify the parameters needed to define the
@@ -230,7 +230,7 @@ class NewtonianTelescope(GenericTelescope):
 
         # self.pixelscale = 0.05 # arcsec/pixel
         # self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
-        self.pixelscale = 0.25 # arcsec/pixel for a 2 arcsec fov
+        self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
 
         self.wfe_coefficients = wfe_coefficients
 

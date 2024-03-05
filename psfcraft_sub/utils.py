@@ -184,6 +184,7 @@ class PSF_Generator :
             self.source = float(self.source)
 
         self.obj = None
+        self.optical_system_initiator()
 
     def optical_system_initiator(self):
         # import importlib
@@ -239,6 +240,19 @@ class PSF_Generator :
                 print("File not removed.")
                 return True
         return False
+
+
+    def simulate_single_psf(self,
+                            wfe_budget=[0],
+                            source='2e-6',
+                            sampling_wl=None,
+                            ):
+        wfe_budget,psf_sup,psf_sub = psf_computation(self.obj,
+                                                    wfe_budget,
+                                                    source,
+                                                    sampling_wl)
+        
+        return wfe_budget,psf_sup,psf_sub
 
     def write_database_hdf5(self):
         self.file_extension = ".hdf5"

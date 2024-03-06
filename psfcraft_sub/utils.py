@@ -244,7 +244,7 @@ class PSF_Generator :
 
     def simulate_single_psf(self,
                             wfe_budget=[0],
-                            source='2e-6',
+                            source=2e-6,
                             sampling_wl=None,
                             ):
         wfe_budget,psf_sup,psf_sub = psf_computation(self.obj,

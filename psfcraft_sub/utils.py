@@ -44,6 +44,10 @@ Optical_aberration_names_short = Optical_aberration_names
 for old,new in Aberrations_abbreviations:
     Optical_aberration_names_short = [abb.replace(old,new) for abb in Optical_aberration_names_short]
 
+Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
+                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
+# Given in Noll index, the defocus is the first symmetric order at 3 (in Python its index is 2), then :
+
 ############################### ZERNIKE UTILS ###############################
 
 def generate_coefficients(wfe_budget, 
@@ -72,6 +76,7 @@ def psf_computation(object,
     object.wfe_coefficients = wfe_budget
     if sampling_wl is not None: 
         # Then polychromatic case
+        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
         pass
     else : 
         psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
@@ -244,7 +249,7 @@ class PSF_Generator :
 
     def simulate_single_psf(self,
                             wfe_budget=[0],
-                            source=2e-6,
+                            source=1e-6,
                             sampling_wl=None,
                             ):
         wfe_budget,psf_sup,psf_sub = psf_computation(self.obj,
@@ -253,6 +258,14 @@ class PSF_Generator :
                                                     sampling_wl)
         
         return wfe_budget,psf_sup,psf_sub
+
+    def simulate_worst_psf(self):
+        """
+        Returns the PSF with all maximum coefficients.
+        """
+        return self.simulate_single_psf(wfe_budget=self.wfe_budget,
+                                 source=self.source,
+                                sampling_wl=self.sampling_wl)[1:]
 
     def write_database_hdf5(self):
         self.file_extension = ".hdf5"
@@ -342,7 +355,29 @@ class PSF_Generator :
             print("Can't write in the BDD, it already exists.")
             exit()
 
-class PSF_Reader: # Written by Copilot 
+def arrs_add_noise(arrays,SNR):
+    """
+    Adds random noise to each image resulting in a required SNR.
+    """
+    noisy_arrays = np.zeros(arrays.shape)
+    for i in range(arrays.shape[0]):
+        noisy_arrays[i] = add_noise(arrays[i],SNR)
+    return(noisy_arrays)
+
+def add_noise(img,SNR):
+    # Calculate the signal power
+    signal_power = np.sqrt(np.sum(img**2))
+    # Calculate the noise power
+    noise_power = signal_power/SNR
+    # Generate Gaussian noise
+    noise = np.random.normal(
+        scale=noise_power, size=img.shape)
+    # Add the noise to the image
+    noisy_img = img + noise
+
+    return(noisy_img)
+
+class PSF_Reader: 
     """
     This class is used to read the PSFs from a file.
     """
@@ -358,6 +393,7 @@ class PSF_Reader: # Written by Copilot
         self.size_psf = self.file['METADATA']['size_psf'][()]
         self.N_orders = self.file['METADATA']['n_orders'][()]
         self.N_psfs = self.file['METADATA']['n_psfs'][()]
+        self.min_J = 1
         self.max_J = self.file['METADATA']['max_J'][()]
         self.wfe_budget = self.file['METADATA']['wfe_budget'][()]
         self.chromatism = self.file['METADATA']['chromatism'][()]
@@ -374,6 +410,79 @@ class PSF_Reader: # Written by Copilot
 
         self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]
 
+
+    def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
+        '''
+        Normalize the data with different methods and returns normalized_psfs,normalized_weights.
+        By default it is min-max normalization for psfs and max for weights.
+        type = 'none', 'max' , 'min_max' , 'mean' , 'z_score' 
+            - None: This method does not normalize the data.
+            - Max normalization: This method scales the data so that it has a maximum of one.
+            - Min-Max normalization: This method scales the data so that it falls within a range of [0,1].
+            - Mean normalization: This method scales the data so that it has a mean of zero.
+            - Z-Score normalization: This method scales the data so that it has a mean of zero and a standard deviation of one.
+        '''
+        self.norm_psf = norm_psf ; self.norm_weights = norm_weights
+        output = []
+        for count,type,data in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs]):
+            normalized_data = np.zeros(data.shape)
+            if type == 'none':
+                normalized_data = data
+            elif type == 'max':
+                normalized_data = data/data.max() if count == 0 else data*1e9/max(self.wfe_budget)
+            elif type == 'min_max':
+                normalized_data = (data - data.min()) / (data.max() - data.min())
+            elif type == 'mean':
+                normalized_data = data - data.mean()
+            elif type == 'z_score':
+                normalized_data = (data - data.mean()) / data.std()
+            output.append(normalized_data)
+        # self.modif_psfs, self.modif_weights = output
+        return(output)
+    
+    def preprocess(self,noise=None):
+        '''
+        Preprocess the data by resizing the images and normalizing them.
+        noise : int, SNR value for the noisy data
+        '''
+        print("Beginning preprocessing...")
+        psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
+
+        self.X = psfs ; self.Y = weights
+        if noise!=None:
+            self.X_noisy = self.noisy_data(SNR=noise)
+        else : 
+            self.X_noisy = np.zeros(self.X.shape)
+
+        # Avoid symmetries issues with weights 
+        sym_orders = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
+                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 1101, 112, 113, 114, 115, 116, 117, 118, 119, 120]
+        # Given in Noll index, the defocus is the first symmetric order at 3 (in Python its index is 2), then :
+        sym_orders = [i-self.min_J for i in sym_orders] 
+        def sym_to_abs(weights,minJ=1):
+            weights_abs = np.copy(weights)
+            for i in range(weights.shape[0]):
+                for j in range(weights.shape[1]):  
+                    if j+minJ in sym_orders : 
+                        weights_abs[i,j] = np.abs(weights[i,j])
+            return weights_abs
+
+        self.Y_abs = sym_to_abs(self.Y)
+
+        # Normalization of the PSFs
+        self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N = self.normalization(self.X,self.X_noisy,self.Y,self.Y_abs,norm_psf='min_max',norm_weights='max')
+        self.N_orders = self.Y.shape[1]
+
+        print('Preprocessing done !')
+
+        return self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N
+
+        # return x_train, y_train, x_test, y_test 
+
+    def noisy_data(self,SNR = 5):
+        X_noisy = arrs_add_noise(self.X,SNR)
+        return X_noisy
+    
     def get_psf(self, index):
         """
         Returns the PSF at the given index.

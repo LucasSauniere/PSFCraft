@@ -107,7 +107,7 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     #         return int(m/pix_scale)
 
     #     x_center = y_center = npix // 2
-    #     width_support = 0.02
+    #     width_support = 0.05
     #     r3 = (self.primary_radius - self.secondary_radius)/2
 
     #     mask1 = draw_circular_mask(npix, x0= x_center, y0= y_center, radius=m2pix(self.primary_radius))

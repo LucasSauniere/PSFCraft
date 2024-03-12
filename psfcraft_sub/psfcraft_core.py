@@ -207,7 +207,9 @@ class NewtonianTelescope(GenericTelescope):
     version = "1"
 
     primary_radius = 0.5
-    secondary_radius = 0.1
+    # primary_radius = 1
+    secondary_radius = primary_radius / 5
+    # secondary_radius = 11e-2
 
     wfe_coefficients = [0.]
 
@@ -228,9 +230,8 @@ class NewtonianTelescope(GenericTelescope):
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
 
-        # self.pixelscale = 0.05 # arcsec/pixel
+        self.pixelscale = 0.05 # arcsec/pixel
         # self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
-        self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
 
         self.wfe_coefficients = wfe_coefficients
 
@@ -248,6 +249,7 @@ class NewtonianTelescope(GenericTelescope):
 
     def _get_default_fov(self):
         """ Return default FOV in arcseconds """
+        # return self.pixelscale*32 # default for all versions
         return self.pixelscale*32 # default for all versions
 
     def _validate_config(self, **kwargs):

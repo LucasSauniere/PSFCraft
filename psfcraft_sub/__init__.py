@@ -2,7 +2,7 @@
 from poppy import (
     # display_psf,
     display_psf_difference,
-    display_ee,
+    # display_ee,
     measure_ee,
     display_profiles,
     radial_profile,
@@ -17,6 +17,7 @@ from poppy import (
 from .utils import (
     display_psf,
     measure_centroid,
+    display_ee,
 )
 
 from .psfcraft_core import GenericTelescope, NewtonianTelescope

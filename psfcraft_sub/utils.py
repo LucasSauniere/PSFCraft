@@ -5,6 +5,7 @@ from matplotlib import pyplot as plt ; import matplotlib as mpl
 from astropy.io import fits ; from astropy import units as u
 
 import poppy
+from poppy import radial_profile
 
 import logging
 _log = logging.getLogger('psfcraft')
@@ -526,6 +527,35 @@ def plot_psf(image):
     plt.colorbar(fraction=0.046, pad=0.04)
     plt.show()
 
+def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
+    '''
+    Allows to compare the PSFs, for example the original PSFs, the noisy PSFs and the denoised PSFs
+    titles : list of str is the list of titles for each dataset
+    n : int is the number of PSFs to compare per dataset
+    '''
+    list_kwargs = [X] + [e for e in kwargs]
+    if len(titles)!=len(list_kwargs):
+        raise ValueError('The number of titles must be equal to the number of datasets')
+    n_rows , n_cols = 1+len(kwargs) , n
+    fig,axes = plt.subplots(n_rows,n_cols,figsize=(n*4,2*(1+len(kwargs))))
+    # n_rows , n_cols = ( 1, axes.shape[1]) if len(kwargs) == 0 else (axes.shape[1] , axes.shape[0])
+    
+    for col in range(n_cols):
+        for row in range(n_rows):
+            try : 
+                ax = axes[row,col]
+            except :
+                ax = axes[col]
+            np.random.seed(0)
+            list_indexes = [np.random.randint(0,X.shape[0]-1) for i in range(n)]
+            im = ax.imshow(list_kwargs[row][list_indexes[col]] if random else list_kwargs[row][col],cmap = 'jet')
+            ax.set_ylabel(titles[row] if col==0 else '')
+            plt.colorbar(im,ax=ax,fraction=0.046, pad=0.04
+                         )
+            # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
+    plt.suptitle('Image samples from dataset(s)')
+    plt.show()
+
 def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 scale='log', cmap=None, title=None, imagecrop=None,
                 adjust_for_oversampling=False, normalize='None',
@@ -755,3 +785,51 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
         else:
             return ax
         
+
+def display_ee(hdulist_or_filename=None, ext=0, overplot=False, ax=None, mark_levels=True, **kwargs):
+    """ Display Encircled Energy curve for a PSF
+
+    The azimuthally averaged encircled energy is plotted as a function of radius.
+
+    Parameters
+    ----------
+    hdulist_or_filename : fits.HDUlist or string
+        FITS file containing image to display encircled energy for.
+    ext : bool
+        FITS extension to use. Default is 0
+    overplot : bool
+        whether to overplot or clear and produce an new plot. Default false
+    ax : matplotlib Axes instance
+        axis to plot into. If not provided, current axis will be used.
+    mark_levels : bool
+        If set, mark and label on the plots the radii for 50%, 80%, 95% encircled energy.
+        Default is True
+
+    """
+    if isinstance(hdulist_or_filename, str):
+        hdu_list = fits.open(hdulist_or_filename)
+    elif isinstance(hdulist_or_filename, fits.HDUList):
+        hdu_list = hdulist_or_filename
+    else:
+        raise ValueError("input must be a filename or HDUlist")
+
+    radius, profile, ee = radial_profile(hdu_list, ee=True, ext=ext, **kwargs)
+
+    if not overplot:
+        if ax is None:
+            plt.clf()
+            ax = plt.subplot(111)
+
+    ax.plot(radius, ee)  # , nonposy='clip')
+    if not overplot:
+        ax.set_xlabel("Radius [arcsec]")
+        ax.set_ylabel("Encircled Energy")
+
+    if mark_levels:
+        for level in [0.5, 0.8, 0.95]:
+            try : # Here is the modified part, that allows to plot EE when the PSF is such that the EE90 isn't on the graph (thus np.where(ee > level) is empty)
+                ee_lev = radius[np.where(ee > level)[0][0]]
+                yoffset = 0 if level < 0.9 else -0.05
+                ax.text(ee_lev + 0.1, level + yoffset, 'EE=%2d%% at r=%.3f"' % (level * 100, ee_lev))
+            except :
+                pass

@@ -82,11 +82,14 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
         '''
         
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
-        second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
-                                                    support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
-                                                    support_width=N_branches*[branches_thickness],
-                                                    )
-        return [first,second]
+        if N_branches == 0 : 
+            return [first]
+        else :
+            second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
+                                                        support_angle=list(range(0,360,360//N_branches)), # counterclockwise starting from top 
+                                                        support_width=N_branches*[branches_thickness],
+                                                        )
+            return [first,second]
 
     # def optical_compounds_v2(self):
     #     # Need to add a parameter 'branches_thickness'

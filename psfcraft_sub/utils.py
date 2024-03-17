@@ -13,10 +13,17 @@ _log = logging.getLogger('psfcraft')
 from multiprocessing import Pool, cpu_count
 
 import os
-global_path = "/datadec/cppm/sauniere/PSFCraft"
+# Environment variable pointing where the datasets and models are stored.
+global_path = "/datadec/cppm/sauniere/"
 
-get_path_data = lambda optics_name : os.path.join(global_path,optics_name,'Datasets')
-get_path_model = lambda optics_name : os.path.join(global_path,optics_name,'Models')
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
+
+def get_opticsname_version(dataset_name):
+    optics_name = dataset_name.split("_")[0]
+    subversion = 'N' in dataset_name.split("_")[3]
+    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
+    return optics_name, optics_version
 
 from tqdm import tqdm
 
@@ -77,7 +84,7 @@ def psf_computation(object,
     object.wfe_coefficients = wfe_budget
     if sampling_wl is not None: 
         # Then polychromatic case
-        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
+        psfs = [psf_sup,psf_sub] = object.calc_psf(source=source)
         pass
     else : 
         psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
@@ -172,7 +179,7 @@ class PSF_Generator :
         self.optics_primary_radius = float(optics_primary_radius)
         self.optics_secondary_radius = float(optics_secondary_radius)
 
-        self.path = get_path_data(self.optics_name)
+        self.path = get_path_data(self.optics_name,self.optics_version)
 
         self.size_psf = int(size_psf)
         self.N_psfs = int(N_psfs)
@@ -356,16 +363,10 @@ class PSF_Generator :
             print("Can't write in the BDD, it already exists.")
             exit()
 
-def arrs_add_noise(arrays,SNR):
+def single_noise_add(img,SNR):
     """
-    Adds random noise to each image resulting in a required SNR.
+    Adds random noise to a single image resulting in a required SNR.
     """
-    noisy_arrays = np.zeros(arrays.shape)
-    for i in range(arrays.shape[0]):
-        noisy_arrays[i] = add_noise(arrays[i],SNR)
-    return(noisy_arrays)
-
-def add_noise(img,SNR):
     # Calculate the signal power
     signal_power = np.sqrt(np.sum(img**2))
     # Calculate the noise power
@@ -378,6 +379,26 @@ def add_noise(img,SNR):
 
     return(noisy_img)
 
+def get_noisy_psfs(psfs,SNR):
+    """
+    Adds random noise to each image resulting in a required SNR.
+    """
+    noisy_psfs = np.zeros(psfs.shape)
+    for i in range(psfs.shape[0]):
+        noisy_psfs[i] = single_noise_add(psfs[i],SNR)
+    return(noisy_psfs)
+
+def sym_to_abs(weights,minJ=1):
+    """
+    Converts even radial orders coefficients to positive when negative.
+    """
+    weights_abs = np.copy(weights)
+    for i in range(weights.shape[0]):
+        for j in range(weights.shape[1]):  
+            if j+minJ in Symmetrical_orders_indexes : 
+                weights_abs[i,j] = np.abs(weights[i,j])
+    return weights_abs
+
 class PSF_Reader: 
     """
     This class is used to read the PSFs from a file.
@@ -385,32 +406,50 @@ class PSF_Reader:
 
     def __init__(self, filename_psfs):
         self.filename_psfs = filename_psfs
-        optics_name = filename_psfs.split("_")[0]
-        self.filepath = os.path.join(get_path_data(optics_name),filename_psfs)
+        self.optics_name,self.optics_version = get_opticsname_version(filename_psfs)
+        
+        self.filepath = os.path.join(get_path_data(self.optics_name,self.optics_version),filename_psfs)
+
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
-        self.file = h5py.File(self.filepath, 'r')
+        
+        file = h5py.File(self.filepath, 'r')
 
-        self.size_psf = self.file['METADATA']['size_psf'][()]
-        self.N_orders = self.file['METADATA']['n_orders'][()]
-        self.N_psfs = self.file['METADATA']['n_psfs'][()]
+        self.size_psf = file['METADATA']['size_psf'][()]
         self.min_J = 1
-        self.max_J = self.file['METADATA']['max_J'][()]
-        self.wfe_budget = self.file['METADATA']['wfe_budget'][()]
-        self.chromatism = self.file['METADATA']['chromatism'][()]
+        self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
+        self.N_psfs = file['METADATA']['n_psfs'][()]
+        self.max_J = file['METADATA']['max_J'][()]
+        self.wfe_budget = file['METADATA']['wfe_budget'][()]
+        self.chromatism = file['METADATA']['chromatism'][()]
 
         if self.chromatism == 'poly':
-            self.sampling_wl = self.file['METADATA']['sampling_wl'][()]
-            self.spectral_types = self.file['METADATA']['spectral_types'][()]
+            self.sampling_wl = file['METADATA']['sampling_wl'][()]
+            # self.spectral_types = file['METADATA']['spectral_types'][()]
         else:
-            self.source = self.file['METADATA']['wavelength'][()]
+            self.source = file['METADATA']['wavelength'][()]
 
-        self.all_psfs = self.file['DATA']['all_psfs'][()]
-        self.all_oversamp_psfs = self.file['DATA']['all_psfs_oversamp'][()]
-        self.all_weights = self.file['DATA']['all_weights'][()]
+        # Too much memory taken when saving it in the object
+        # self.all_psfs = file['DATA']['all_psfs'][()]
+        # self.all_oversamp_psfs = file['DATA']['all_psfs_oversamp'][()]
+        # self.all_weights = file['DATA']['all_weights'][()]
 
-        self.psf_wo_aberration = self.file['METADATA']['PSF_wo_aberration'][()]
+        self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
 
+        if file.__bool__():
+            file.close()
+
+    def get_psfs_weights(self,oversampled=False):
+        print('Retrieving the psfs and weights.')
+        file = h5py.File(self.filepath, 'r')
+        if oversampled : 
+            psfs,weights = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
+        else : 
+            psfs,weights = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+
+        if file.__bool__():
+            file.close()
+        return psfs,weights
 
     def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
         '''
@@ -441,47 +480,37 @@ class PSF_Reader:
         # self.modif_psfs, self.modif_weights = output
         return(output)
     
-    def preprocess(self,noise=None):
+    def preprocess(self,oversampled=False,noise=None):
         '''
         Preprocess the data by resizing the images and normalizing them.
         noise : int, SNR value for the noisy data
         '''
-        print("Beginning preprocessing...")
-        psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
+        print("\n\nBeginning preprocessing...")
+        psfs,weights = self.get_psfs_weights(oversampled=oversampled)
+        psfs,weights = psfs,weights[:,1:] # We remove the first column which is the piston
+        # psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
 
-        self.X = psfs ; self.Y = weights
+        # self.X = psfs ; self.Y = weights
         if noise!=None:
-            self.X_noisy = self.noisy_data(SNR=noise)
+            psfs_noisy = self.noisy_data(psfs,SNR=noise)
         else : 
-            self.X_noisy = np.zeros(self.X.shape)
+            psfs_noisy = np.zeros(psfs.shape)
 
-        # Avoid symmetries issues with weights 
-        sym_orders = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
-                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 1101, 112, 113, 114, 115, 116, 117, 118, 119, 120]
-        # Given in Noll index, the defocus is the first symmetric order at 3 (in Python its index is 2), then :
-        sym_orders = [i-self.min_J for i in sym_orders] 
-        def sym_to_abs(weights,minJ=1):
-            weights_abs = np.copy(weights)
-            for i in range(weights.shape[0]):
-                for j in range(weights.shape[1]):  
-                    if j+minJ in sym_orders : 
-                        weights_abs[i,j] = np.abs(weights[i,j])
-            return weights_abs
-
-        self.Y_abs = sym_to_abs(self.Y)
+        # Operation to make all ambiguous coefficients absolute.
+        weights_abs = sym_to_abs(weights)
 
         # Normalization of the PSFs
-        self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N = self.normalization(self.X,self.X_noisy,self.Y,self.Y_abs,norm_psf='min_max',norm_weights='max')
-        self.N_orders = self.Y.shape[1]
+        X_N, X_noisy_N, Y_N, Y_abs_N = self.normalization(psfs,psfs_noisy,weights,weights_abs,norm_psf='min_max',norm_weights='max')
+        # self.N_orders = Y_N.shape[1]
 
         print('Preprocessing done !')
 
-        return self.X_N, self.X_noisy_N, self.Y_N, self.Y_abs_N
+        return X_N, X_noisy_N, Y_N, Y_abs_N
 
         # return x_train, y_train, x_test, y_test 
 
-    def noisy_data(self,SNR = 5):
-        X_noisy = arrs_add_noise(self.X,SNR)
+    def noisy_data(self,X,SNR = 5):
+        X_noisy = get_noisy_psfs(X,SNR)
         return X_noisy
     
     def get_psf(self, index):
@@ -495,24 +524,6 @@ class PSF_Reader:
         Returns the weight at the given index.
         """
         return self.all_weights[index]
-
-    def get_psf_wo_aberration(self):
-        """
-        Returns the PSF without aberration.
-        """
-        return self.psf_wo_aberration
-
-    def get_psf_and_weight(self, index):
-        """
-        Returns the PSF and the weight at the given index.
-        """
-        return self.all_weights[index], self.all_psfs[index]
-
-    def get_psf_and_weight_and_spectral_type(self, index):
-        """
-        Returns the PSF, the weight and the spectral type at the given index.
-        """
-        return self.all_weights[index], self.all_psfs[index], self.spectral_types[index]
 
 ############################### DISPLAY_UTILS ###############################
 

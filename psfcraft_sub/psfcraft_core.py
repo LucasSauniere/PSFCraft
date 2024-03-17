@@ -11,6 +11,14 @@ _log = logging.getLogger('psfcraft')
 poppy.conf.use_multiprocessing = True
 poppy.conf.use_fftw = False
 
+try:
+    import synphot
+    _HAS_SYNPHOT = True
+except ImportError:
+    synphot = None
+    _HAS_SYNPHOT = False
+
+
 class GenericTelescope(poppy.instrument.Instrument):
     name = "GenericTelescope"
     version = None
@@ -53,7 +61,9 @@ class GenericTelescope(poppy.instrument.Instrument):
 
         # filter_list   available filter names in order by wavelength for public api
         # _filters      a dict of named tuples with name, filename, & default_nlambda with the filter name as the key
-        self.filter_list, self._filters = self._get_filter_list()
+        # self.filter_list, self._filters = self._get_filter_list()
+        self.filter_list, self._synphot_bandpasses = self._get_filter_list()
+        
         # choose a default filter, in case the user doesn't specify one
         self.filter = self.filter_list[0]
 
@@ -195,6 +205,33 @@ class GenericTelescope(poppy.instrument.Instrument):
                             name=self.name + " detector")
 
         return optsys
+    
+    # def _get_synphot_bandpass(self, filtername):
+    #     """ Return a synphot.spectrum.SpectralElement object for the given desired band.
+
+    #     By subclassing this, you can define whatever custom bandpasses are appropriate for your instrument
+
+    #     Parameters
+    #     ----------
+    #     filtername : str
+    #         String name of the filter that you are interested in
+
+    #     Returns
+    #     --------
+    #     a synphot.spectrum.ObservationSpectralElement object for that filter.
+
+    #     """
+    #     if not _HAS_SYNPHOT:
+    #         raise RuntimeError("synphot not found")
+
+    #     bpname = self._synphot_bandpasses[filtername]
+
+    #     try:
+    #         band = synphot.spectrum.SpectralElement.from_filter(bpname)
+    #     except Exception:
+    #         raise LookupError("Don't know how to compute bandpass for a filter named " + bpname)
+
+    #     return band
     
     def _addAdditionalOptics(self, optsys, oversample=2):
         """Add instrument-internal optics to an optical system, typically photographic or

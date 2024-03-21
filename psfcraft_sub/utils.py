@@ -148,7 +148,7 @@ class PSF_Generator :
     WFE_BUDGET = [0, 100,100, 50,50,50]
     # WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
 
-    SOURCE_DEFAULT = 2e-6
+    SOURCE_DEFAULT = 1e-6
     CHROMATISM = 'mono'
     
     FILTER_DEFAULT = None

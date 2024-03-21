@@ -1,100 +1,372 @@
+############################### GLOBAL IMPORTS ###############################
 
-############################### USUAL PATHS ##########################################
+import numpy as np 
+from matplotlib import pyplot as plt ; import matplotlib as mpl
+from astropy.io import fits ; from astropy import units as u
+
+import poppy
+from poppy import radial_profile
+
+import logging
+_log = logging.getLogger('psfcraft')
+
+from multiprocessing import Pool, cpu_count
 
 import os
-global_path = "/datadec/cppm/sauniere/PSFCraft"
+# Environment variable pointing where the datasets and models are stored.
+global_path = "/datadec/cppm/sauniere/"
 
-# def get_path_data(optics_name):
-#     """
-#     Returns the path to the data folder for the given optical system.
-#     """
-#     return os.path.join(global_path,optics_name,'Datasets')
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
 
-get_path_data = lambda optics_name : os.path.join(global_path,optics_name,'Datasets')
-get_path_model = lambda optics_name : os.path.join(global_path,optics_name,'Models')
+def get_opticsname_version(dataset_name):
+    optics_name = dataset_name.split("_")[0]
+    subversion = 'N' in dataset_name.split("_")[3]
+    optics_version = dataset_name.split("_")[1]+'_'+dataset_name.split("_")[2] if subversion else dataset_name.split("_")[1]
+    return optics_name, optics_version
 
-# subfolder_data = "Datasets"
-# subfolder_models = "Models"
+from tqdm import tqdm
 
-# # path_data = os.path.join(global_path,subfolder_data)
-# # path_models = os.path.join(global_path,subfolder_models)
+import h5py
 
+############################### DICTIONNARIES ###############################
 
+# Optical aberrations names given following the Noll indexation
+Optical_aberration_names = [ name.title() for name in [
+    'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
+    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism',
+    'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 'horizontal secondary coma',
+    'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
+    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
+    'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
+    'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
+    'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
+    'quaternary spherical'
+]]
+Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
+                         ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
+                         ('Astigmatism','Astig.'),('Coma','Coma'),
+                         ('Trefoil','Trefoil'),('Spherical','Sph.'),('Quadrafoil','Quadrafoil')]
 
+Optical_aberration_names_short = Optical_aberration_names
+for old,new in Aberrations_abbreviations:
+    Optical_aberration_names_short = [abb.replace(old,new) for abb in Optical_aberration_names_short]
 
-############################### DATASET TOOLS ##########################################
+Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 27, 28, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, \
+                        80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
+# Given in Noll index, the defocus is the first symmetric order at 3 (in Python its index is 2), then :
 
+############################### ZERNIKE UTILS ###############################
 
-
-
-############################### STARS SIMULATION ##########################################
-
-import numpy as np
-
-from astropy import units as u
-from astropy.modeling import models
-
-def planck_law_scratch(wav,T):
+def generate_coefficients(wfe_budget, 
+                          sec_factor=1.0):
     """
-    Compute the Spectral radiance of a black body using Planck's law for a given temperature T from the equation
-
-    Units : 
-        - input : wav in m, T in K
-        - output : kW.sr-1.m-2.nm-1
+    Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
     """
-    import numpy as np
-    from astropy.constants import c,h,k_B
-    c,h,k = c.value,h.value,k_B.value
-    B_v = 2*h*c**2 / (wav**5 * (np.exp(h*c/(wav*k*T)) - 1))
-    return B_v*1e-12 # multiplied by 1e-12 to go from W.sr-1.m-2.Hz-1 to kW.sr-1.m-2.nm-1
+    return np.random.uniform(
+        low=-1e-9 * np.array(wfe_budget) * sec_factor,
+        high=1e-9 * np.array(wfe_budget) * sec_factor
+    )
 
+############################### MAIN HANDLERS ###############################
 
-def planck_law_astropy(wav,T):
-    """
-    Computes the Spectral radiance of a black body using Planck's law for a given temperature T with astropy package
-    Wavelengths must be in meters.
-    Returns the radiance in erg / (Hz s sr cm2)
-    """
-    bb = models.BlackBody(temperature=T*u.K)
-    return bb(wav * u.m) 
-
-# from .constants import FILTER_Y_CUTS,FILTER_J_CUTS,FILTER_H_CUTS
-
-def generate_star_spectrum(filter_name,T,sampling=50):
-    '''
-    Computes the flux of a star for a given filter and temperature.
-        - filter_name : Y,J,H
-        - T : temperature in Kelvin
-        # - sampling : sampling of the spectrum in nm
-
-    The sampling is nothing more than the interval between wavelengths in nm.
-    Returns the wavelengths (in meters) and spectrum in units of erg / (Hz s sr cm2)
-    '''
-    import psfcraft.constants as csts
-    filter_bounds = getattr(csts,'FILTER_'+str(filter_name).upper()+'_CUTS')
-    lam_inf , lam_sup = filter_bounds[0]*1e-9 , filter_bounds[1]*1e-9
-    # print(lam_inf , lam_sup)
-    wavs = np.arange(lam_inf , lam_sup,sampling*1e-9)
-    # print(wavs)
-    spectrum = planck_law_astropy(wavs,T)
-    return wavs,spectrum
-
-
-def generate_random_star_spectrum(filter_name,star_type,sampling=50):
-    import psfcraft.constants as csts
-    import random
+# def optical_system_initiator(self):
+#     import importlib
+#     func_obj = importlib.import_module('psfcraft_core.'+self.optics_name)
+#     self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
+#                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+#                 wfe_coefficients=[0.])
+        
+def psf_computation(object,
+                    wfe_budget,
+                    source,
+                    sampling_wl):
+    object.wfe_coefficients = wfe_budget
+    if sampling_wl is not None: 
+        # Then polychromatic case
+        psfs = [psf_sup,psf_sub] = object.calc_psf(source=source)
+        pass
+    else : 
+        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
     
-    spec = generate_star_spectrum(filter_name,random.choice(csts.STELLAR_AVERAGE_TEMPERATURES),sampling=sampling)
+    return wfe_budget,psf_sup.data,psf_sub.data
+
+def psf_computation_parallel(args):
+    """
+    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
+    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
+    """
+    return psf_computation(*args)
+
+class PSF_Generator : 
+    """
+    This class is used to generate a database of PSFs.
+    First we must set the parameters of the PSFs we want to generate.
+    Then we can generate the PSFs and save them in a file.
+
+    Parameters
+    ----------
+    optics_name : str
+        Name of the optical system. By default, it is NewtonianTelescope.
+        Options : Euclid
+    optics_version : str
+        Version of the optical system. By default, it is 0, so no struts. 
+        The optical version is contained in psfcraft_core.py and might be updated.
+    
+    size_psf : int
+        Size of the PSFs in pixels. The PSFs are square so only one parameter is needed.
+    N_psfs : int
+        Total number of PSFs to generate for the dataset.
+    wfe_budget : list
+        List of the WFE budget for each Zernike coefficient. 
+        The coefficients are ordered according to Noll's indexation.
+    
+    source : float or list
+        If source is a float, it is the wavelength of the monochromatic source in nanometers.
+        If source is a list, it must be 'random_uniform' or 'random_normal'.
+        In the first case, the source is a random spectral type with equal probability.
+        In the second case, the source is a random spectral type with a normal distribution.
+
+    filter : None, str or list
+        Filter used for the PSFs. By default, it is None
+        Options : None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks' or [bound_inf_bound_sup] in nm (to be implemented)
+
+    sampling_wl : None, int or str
+        Sampling wavelength for the spectra in nanometers. As the default source is monochromatic, sampling_wl is set to None.
+        Could be set to "non-linear" to have a non-linear sampling of the spectra (could be useful for emission or absorption lines).
+
+    """
+
+    OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
+    OPTICS_VERSION_DEFAULT = '0'
+
+    OPTICS_PRIMARY_RADIUS = 0.5 # Meters
+    OPTICS_SECONDARY_RADIUS = 0.1 # Meters
+
+    SIZE_PSF = 32
+    N_PSFS = int(1e3)
+    WFE_BUDGET = [0, 100,100, 50,50,50]
+    # WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
+
+    SOURCE_DEFAULT = 1e-6
+    CHROMATISM = 'mono'
+    
+    FILTER_DEFAULT = None
+    SAMPLING_WL_DEFAULT = None
 
 
-    return True
+    def __init__(self, 
+                optics_name = OPTICS_NAME_DEFAULT,
+                optics_version = OPTICS_VERSION_DEFAULT,
+                optics_primary_radius = OPTICS_PRIMARY_RADIUS,
+                optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
+
+                size_psf = SIZE_PSF,
+                N_psfs = N_PSFS,
+                wfe_budget = WFE_BUDGET,
+                
+                source = SOURCE_DEFAULT, 
+                chromatism = CHROMATISM,
+
+                filter = FILTER_DEFAULT, 
+                sampling_wl = SAMPLING_WL_DEFAULT 
+                
+                ):
 
 
+        self.optics_name = optics_name
+        self.optics_version = optics_version
+        self.optics_primary_radius = float(optics_primary_radius)
+        self.optics_secondary_radius = float(optics_secondary_radius)
 
-############################### NOISE IMPLEMENTATION ##########################################
+        self.path = get_path_data(self.optics_name,self.optics_version)
+
+        self.size_psf = int(size_psf)
+        self.N_psfs = int(N_psfs)
+        self.wfe_budget = wfe_budget # Should be given in nanometers
+        self.N_orders = len(wfe_budget) # Number of Zernike coefficients but also the maximum order of Zernike polynomials in Noll's indexation.
+
+        self.source = source
+        self.filter = filter
+        self.sampling_wl = sampling_wl # Should be given in nanometers
+
+        self.chromatism = chromatism
+        if self.chromatism == 'poly':
+            self.sampling_wl = sampling_wl
+        else : 
+            self.source = float(self.source)
+
+        self.obj = None
+        self.optical_system_initiator()
+
+    def optical_system_initiator(self):
+        # import importlib
+        from psfcraft import psfcraft_core
+        # func_obj = importlib.import_module('psfcraft_core'+self.optics_name)
+        func_obj = getattr(psfcraft_core, self.optics_name)
+        self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
+                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+                 wfe_coefficients=[0.])
+
+    def filename_builder(self,extension):
+        """
+        Builds the filename of the PSFs, containing all the parameters AND the extension.
+        Should be called inside each method that writes a file.
+        """
+        # print(self.chromatism)
+        # Name of the file containing the PSFs
+        filename_psfs = None
+        filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
+        filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
+        filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
+        filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
+        filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
+        
+        if self.chromatism == 'poly':
+            filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+        else : 
+            wavelength_format = str(int(self.source*1e9))
+            # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
+            filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
+
+        # Now we add the extension
+        filename_psfs += extension
+        self.filename_psfs = filename_psfs
+    
+        # return filename_psfs
+        
+
+    def existing_file(self):
+        print("\n\n")
+        self.filepath = os.path.join(self.path, self.filename_psfs)
+        # If the file already exists, ask the user if they want to replace it
+        if os.path.exists(self.filepath):
+            print("File already exists.")
+            remove = input("Do you want to remove it? (y/n) ").lower()
+            while remove not in ["y","n"]:
+                remove = input("Do you want to remove it? (y/n) ").lower()
+            if remove == "y":
+                os.remove(self.filepath)
+                print("File removed.")
+                return False
+            else:
+                print("File not removed.")
+                return True
+        return False
 
 
-def add_noise(img,SNR):
+    def simulate_single_psf(self,
+                            wfe_budget=[0],
+                            source=1e-6,
+                            sampling_wl=None,
+                            ):
+        wfe_budget,psf_sup,psf_sub = psf_computation(self.obj,
+                                                    wfe_budget,
+                                                    source,
+                                                    sampling_wl)
+        
+        return wfe_budget,psf_sup,psf_sub
+
+    def simulate_worst_psf(self):
+        """
+        Returns the PSF with all maximum coefficients.
+        """
+        return self.simulate_single_psf(wfe_budget=self.wfe_budget,
+                                 source=self.source,
+                                sampling_wl=self.sampling_wl)[1:]
+
+    def write_database_hdf5(self):
+        self.file_extension = ".hdf5"
+        self.filename_builder(self.file_extension)
+
+        print("\nComputation started !")
+        print('Path data : ',self.path)
+        print('Filename data : ',self.filename_psfs)
+
+        if not(self.existing_file()):
+
+            all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
+            all_psfs_oversamp = np.zeros([self.N_psfs, int(4*self.size_psf), int(4*self.size_psf)])
+            all_weights = np.zeros([self.N_psfs,self.N_orders])
+
+            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
+            items = [(self.obj,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.sampling_wl) for _ in range(self.N_psfs)]
+
+            with Pool(cpu_count()-1) as pool :
+                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
+
+                for i,result in enumerate(results):
+                    all_weights[i] , all_psfs_oversamp[i], all_psfs[i] = result
+
+            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+
+            self.spectral_types = None # To implement
+
+            psf_wo_aberration = psf_computation(self.obj,[0], self.source,self.sampling_wl )[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
+            
+            # print('type psf no aberration : ',type(psf_wo_aberration))
+            # Need to save this psf_wo_aberration in the hdf file
+            print("\nComputation finished !")
+            print("Saving the PSFs in ",self.filepath)
+
+            with h5py.File(self.filepath, 'w') as hf:
+                # Creating metadata group
+                metadata_group = hf.create_group("METADATA")
+                metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
+
+                metadata_group.create_dataset('size_psf', data=self.size_psf)
+                metadata_group['size_psf'].attrs['unit'] = 'pixels'
+
+                metadata_group.create_dataset('n_orders', data=self.N_orders)
+                metadata_group['n_orders'].attrs['unit'] = 'Noll index'
+
+                metadata_group.create_dataset('n_psfs', data=self.N_psfs)
+
+                metadata_group.create_dataset('max_J', data=self.N_orders)
+                metadata_group['max_J'].attrs['unit'] = 'Noll index'
+
+                metadata_group.create_dataset('wfe_budget', data=self.wfe_budget)
+                metadata_group['wfe_budget'].attrs['unit'] = 'nanometers'
+
+                metadata_group.create_dataset('chromatism', data=self.chromatism)
+
+                if self.chromatism == 'poly':
+                    metadata_group.create_dataset('sampling_wl', data=self.sampling_wl)
+                    metadata_group['sampling_wl'].attrs['unit'] = 'nanometers'
+
+                    if isinstance(self.sampling_wl, list) and self.sampling_wl == 'non-linear':
+                        metadata_group.create_dataset('wavelengths_source', data=self.source_wavelength)
+                        metadata_group['wavelengths_source'].attrs['unit'] = 'nanometers'
+
+                    metadata_group.create_dataset('spectral_types', data=self.spectral_types)
+
+                else:
+                    # Monochromatic source case
+                    metadata_group.create_dataset('wavelength', data=self.source)
+                    metadata_group['wavelength'].attrs['unit'] = 'nanometers'
+
+                # Creating data group
+                data_group = hf.create_group("DATA")
+                data_group.create_dataset('all_psfs_oversamp', data=all_psfs_oversamp)
+                data_group.create_dataset('all_psfs', data=all_psfs)
+                data_group.create_dataset('all_weights', data=all_weights)
+
+                if self.chromatism == 'poly':
+                    # Creating unitary group
+                    unitary_group = hf.create_group("UNITARY")
+                    unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
+                    unitary_group.create_dataset('spectral_types', data=self.spectral_types)
+
+            print("\nDataset successfully saved !\n")
+        else : 
+            print("Can't write in the BDD, it already exists.")
+            exit()
+
+def single_noise_add(img,SNR):
+    """
+    Adds random noise to a single image resulting in a required SNR.
+    """
     # Calculate the signal power
     signal_power = np.sqrt(np.sum(img**2))
     # Calculate the noise power
@@ -107,53 +379,156 @@ def add_noise(img,SNR):
 
     return(noisy_img)
 
-def arrs_add_noise(arrays,SNR):
+def get_noisy_psfs(psfs,SNR):
     """
     Adds random noise to each image resulting in a required SNR.
     """
-    noisy_arrays = np.zeros(arrays.shape)
-    for i in range(arrays.shape[0]):
-        noisy_arrays[i] = add_noise(arrays[i],SNR)
-    return(noisy_arrays)
+    noisy_psfs = np.zeros(psfs.shape)
+    for i in range(psfs.shape[0]):
+        noisy_psfs[i] = single_noise_add(psfs[i],SNR)
+    return(noisy_psfs)
 
-############################### ZERNIKE POLYNOMIALS VOCABULARY ##########################################
+def sym_to_abs(weights,minJ=1):
+    """
+    Converts even radial orders coefficients to positive when negative.
+    """
+    weights_abs = np.copy(weights)
+    for i in range(weights.shape[0]):
+        for j in range(weights.shape[1]):  
+            if j+minJ in Symmetrical_orders_indexes : 
+                weights_abs[i,j] = np.abs(weights[i,j])
+    return weights_abs
 
-# List given with the Noll index order of the aberrations names
-list_aberrations = ['piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma', 'vertical trefoil', 
-                    'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism', 'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 
-                    'horizontal secondary coma', 'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
-                    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil', 'vertical secondary quadrafoil', 
-                    'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil', 'horizontal tertiary trefoil', 
-                    'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism', 'horizontal quaternary coma', 
-                    'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil', 'quaternary spherical']
-list_aberrations = [aberration.title() for aberration in list_aberrations][1:]
+class PSF_Reader: 
+    """
+    This class is used to read the PSFs from a file.
+    """
 
-def synth_aberration(aberration):
-    aberration = aberration.replace('Vertical','V.').replace('Horizontal','H.').replace('Oblique','Ob.')
-    aberration = aberration.replace('Primary','1st').replace('Secondary','2nd').replace('Tertiary','3rd').replace('Quaternary','4th')
-    aberration = aberration.replace('Astigmatism','Astig.').replace('Coma','Coma').replace('Trefoil','Trefoil').replace('Spherical','Sph.').replace('Quadrafoil','Quadrafoil')
-    return aberration
+    def __init__(self, filename_psfs):
+        self.filename_psfs = filename_psfs
+        self.optics_name,self.optics_version = get_opticsname_version(filename_psfs)
+        
+        self.filepath = os.path.join(get_path_data(self.optics_name,self.optics_version),filename_psfs)
 
-list_aberrations_short = [synth_aberration(abb) for abb in list_aberrations]
+        if not os.path.exists(self.filepath):
+            raise FileNotFoundError(f"File not found: {self.filepath}")
+        
+        file = h5py.File(self.filepath, 'r')
 
+        self.size_psf = file['METADATA']['size_psf'][()]
+        self.min_J = 1
+        self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
+        self.N_psfs = file['METADATA']['n_psfs'][()]
+        self.max_J = file['METADATA']['max_J'][()]
+        self.wfe_budget = file['METADATA']['wfe_budget'][()]
+        self.chromatism = file['METADATA']['chromatism'][()]
 
+        if self.chromatism == 'poly':
+            self.sampling_wl = file['METADATA']['sampling_wl'][()]
+            # self.spectral_types = file['METADATA']['spectral_types'][()]
+        else:
+            self.source = file['METADATA']['wavelength'][()]
 
-############################### GRAPHICS ##########################################
+        # Too much memory taken when saving it in the object
+        # self.all_psfs = file['DATA']['all_psfs'][()]
+        # self.all_oversamp_psfs = file['DATA']['all_psfs_oversamp'][()]
+        # self.all_weights = file['DATA']['all_weights'][()]
 
+        self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
 
-import matplotlib as mpl
-import matplotlib.pyplot as plt
-import matplotlib.colors as colors
-import matplotlib.cm as cmx
+        if file.__bool__():
+            file.close()
 
-from astropy.io import fits
+    def get_psfs_weights(self,oversampled=False):
+        print('Retrieving the psfs and weights.')
+        file = h5py.File(self.filepath, 'r')
+        if oversampled : 
+            psfs,weights = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
+        else : 
+            psfs,weights = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
 
-import poppy
+        if file.__bool__():
+            file.close()
+        return psfs,weights
 
-import logging
-_log = logging.getLogger('poppy')
+    def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
+        '''
+        Normalize the data with different methods and returns normalized_psfs,normalized_weights.
+        By default it is min-max normalization for psfs and max for weights.
+        type = 'none', 'max' , 'min_max' , 'mean' , 'z_score' 
+            - None: This method does not normalize the data.
+            - Max normalization: This method scales the data so that it has a maximum of one.
+            - Min-Max normalization: This method scales the data so that it falls within a range of [0,1].
+            - Mean normalization: This method scales the data so that it has a mean of zero.
+            - Z-Score normalization: This method scales the data so that it has a mean of zero and a standard deviation of one.
+        '''
+        self.norm_psf = norm_psf ; self.norm_weights = norm_weights
+        output = []
+        for count,type,data in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs]):
+            normalized_data = np.zeros(data.shape)
+            if type == 'none':
+                normalized_data = data
+            elif type == 'max':
+                normalized_data = data/data.max() if count == 0 else data*1e9/max(self.wfe_budget)
+            elif type == 'min_max':
+                normalized_data = (data - data.min()) / (data.max() - data.min())
+            elif type == 'mean':
+                normalized_data = data - data.mean()
+            elif type == 'z_score':
+                normalized_data = (data - data.mean()) / data.std()
+            output.append(normalized_data)
+        # self.modif_psfs, self.modif_weights = output
+        return(output)
+    
+    def preprocess(self,oversampled=False,noise=None):
+        '''
+        Preprocess the data by resizing the images and normalizing them.
+        noise : int, SNR value for the noisy data
+        '''
+        print("\n\nBeginning preprocessing...")
+        psfs,weights = self.get_psfs_weights(oversampled=oversampled)
+        psfs,weights = psfs,weights[:,1:] # We remove the first column which is the piston
+        # psfs,weights = self.all_psfs, self.all_weights[:,1:] # We remove the first column which is the piston
 
+        # self.X = psfs ; self.Y = weights
+        if noise!=None:
+            psfs_noisy = self.noisy_data(psfs,SNR=noise)
+        else : 
+            psfs_noisy = np.zeros(psfs.shape)
 
+        # Operation to make all ambiguous coefficients absolute.
+        weights_abs = sym_to_abs(weights)
+
+        # Normalization of the PSFs
+        X_N, X_noisy_N, Y_N, Y_abs_N = self.normalization(psfs,psfs_noisy,weights,weights_abs,norm_psf='min_max',norm_weights='max')
+        # self.N_orders = Y_N.shape[1]
+
+        print('Preprocessing done !')
+
+        return X_N, X_noisy_N, Y_N, Y_abs_N
+
+        # return x_train, y_train, x_test, y_test 
+
+    def noisy_data(self,X,SNR = 5):
+        X_noisy = get_noisy_psfs(X,SNR)
+        return X_noisy
+    
+    def get_psf(self, index):
+        """
+        Returns the PSF at the given index.
+        """
+        return self.all_psfs[index]
+
+    def get_weight(self, index):
+        """
+        Returns the weight at the given index.
+        """
+        return self.all_weights[index]
+
+############################### DISPLAY_UTILS ###############################
+
+from poppy.utils import imshow_with_mouseover, measure_centroid
+from matplotlib import colors
 def plot_psf(image):
     """
     Plots a PSF image.
@@ -163,114 +538,34 @@ def plot_psf(image):
     plt.colorbar(fraction=0.046, pad=0.04)
     plt.show()
 
-def imshow_with_mouseover(image0, ax=None, *args, **kwargs):
-    """Wrapper for matplotlib imshow that displays the value under the
-    cursor position
-
-    Wrapper for pyplot.imshow that sets up a custom mouseover display
-    formatter so that mouse motions over the image are labeled in the
-    status bar with pixel numerical value as well as X and Y coords.
-    """
-    if ax is None:
-        ax = plt.gca()
-
-    # image = accel_math.ensure_not_on_gpu(image0)
-    image = image0.copy()
-
-    ax.imshow(image, *args, **kwargs)
-    aximage = ax.images[0].properties()['array']
-    # need to account for half pixel offset of array coordinates for mouseover relative to pixel center,
-    # so that the whole pixel from e.g. ( 1.5, 1.5) to (2.5, 2.5) is labeled with the coordinates of pixel (2,2)
-
-    # We use the extent and implementation to map back from the data coord to pixel coord
-    # There is probably an easier way to do this...
-    imext = ax.images[0].get_extent()  # returns [-X, X, -Y, Y]
-    imsize = ax.images[0].get_size()  # returns [sY, sX]g
-
-    def report_pixel(x, y):
-        # map data coords back to pixel coords
-        # and be sure to clip appropriately to avoid array bounds errors
-        img_y = np.floor((y - imext[2]) / (imext[3] - imext[2]) * imsize[0])
-        img_y = int(img_y.clip(0, imsize[0] - 1))
-
-        img_x = np.floor((x - imext[0]) / (imext[1] - imext[0]) * imsize[1])
-        img_x = int(img_x.clip(0, imsize[1] - 1))
-
-        return "(%6.3f, %6.3f)     %-12.6g" % (x, y, aximage[img_y, img_x])
-
-    ax.format_coord = report_pixel
-    return ax
-
-def measure_centroid(HDUlist_or_filename=None, ext=0, slice=0, boxsize=20, verbose=False, units='pixels',
-                     relativeto='origin', **kwargs):
-    """ Measure the center of an image via center-of-mass
-
-    The centroid method used is the floating-box center of mass algorithm by
-    Jeff Valenti et al., which has been adopted for JWST target acquisition
-    measurements on orbit.
-    See JWST technical reports JWST-STScI-001117 and JWST-STScI-001134 for details.
-
-    Parameters
-    ----------
-    HDUlist_or_filename : string
-        Either a fits.HDUList object or a filename of a FITS file on disk
-    ext : int
-        Extension in that FITS file
-    slice : int, optional
-        If that extension is a 3D datacube, which slice (plane) of that datacube to use
-    boxsize : int
-        Half box size for centroid
-    relativeto : string
-        either 'origin' for relative to pixel (0,0) or 'center' for relative to image center. Default is 'origin'
-    units : string
-        either 'pixels' for position in pixels or 'arcsec' for arcseconds.
-        Relative to the relativeto parameter point in either case.
-    verbose : bool
-        Be more verbose
-
-
-    Returns
-    -------
-    CoM : array_like
-        [Y, X] coordinates of center of mass.
-
-    """
-    from poppy.fwcentroid import fwcentroid
-
-    if isinstance(HDUlist_or_filename, str):
-        HDUlist = fits.open(HDUlist_or_filename)
-        image = HDUlist[ext].data
-    elif isinstance(HDUlist_or_filename, fits.HDUList):
-        HDUlist = HDUlist_or_filename
-        image = HDUlist[ext].data
-    elif isinstance(HDUlist_or_filename, (np.ndarray,np.array)):
-        HDUlist = None
-        image = HDUlist_or_filename
-    else:
-        raise ValueError("input must be a filename or HDUlist or numpy array")
-
-
-    if image.ndim >= 3:  # handle datacubes gracefully
-        image = image[slice, :, :]
-
-    cent_of_mass = fwcentroid(image, halfwidth=boxsize, **kwargs)
-
-    if verbose:
-        print("Center of mass: (%.4f, %.4f)" % (cent_of_mass[1], cent_of_mass[0]))
-
-    if relativeto == 'center':
-        imcen = np.array([(image.shape[0] - 1) / 2., (image.shape[1] - 1) / 2.])
-        cent_of_mass = tuple(np.array(cent_of_mass) - imcen)
-
-    if units == 'arcsec':
-        try : 
-            pixelscale = HDUlist[ext].header['PIXELSCL']
-            cent_of_mass = tuple(np.array(cent_of_mass) * pixelscale)
-            return pixelscale,cent_of_mass
-        except :
-            return None,cent_of_mass
+def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
+    '''
+    Allows to compare the PSFs, for example the original PSFs, the noisy PSFs and the denoised PSFs
+    titles : list of str is the list of titles for each dataset
+    n : int is the number of PSFs to compare per dataset
+    '''
+    list_kwargs = [X] + [e for e in kwargs]
+    if len(titles)!=len(list_kwargs):
+        raise ValueError('The number of titles must be equal to the number of datasets')
+    n_rows , n_cols = 1+len(kwargs) , n
+    fig,axes = plt.subplots(n_rows,n_cols,figsize=(n*4,2*(1+len(kwargs))))
+    # n_rows , n_cols = ( 1, axes.shape[1]) if len(kwargs) == 0 else (axes.shape[1] , axes.shape[0])
     
-
+    for col in range(n_cols):
+        for row in range(n_rows):
+            try : 
+                ax = axes[row,col]
+            except :
+                ax = axes[col]
+            np.random.seed(0)
+            list_indexes = [np.random.randint(0,X.shape[0]-1) for i in range(n)]
+            im = ax.imshow(list_kwargs[row][list_indexes[col]] if random else list_kwargs[row][col],cmap = 'jet')
+            ax.set_ylabel(titles[row] if col==0 else '')
+            plt.colorbar(im,ax=ax,fraction=0.046, pad=0.04
+                         )
+            # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
+    plt.suptitle('Image samples from dataset(s)')
+    plt.show()
 
 def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 scale='log', cmap=None, title=None, imagecrop=None,
@@ -344,7 +639,7 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
         hdulist = fits.open(hdulist_or_filename)
     elif isinstance(hdulist_or_filename, fits.HDUList):
         hdulist = hdulist_or_filename
-    elif isinstance(hdulist_or_filename, (np.ndarray,np.array)):
+    elif isinstance(hdulist_or_filename, (np.ndarray)):
         hdulist = None
     else : 
         raise ValueError("input must be a filename or FITS HDUList object")
@@ -392,10 +687,13 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
     else:
         norm = mpl.colors.LogNorm(vmin=vmin, vmax=vmax)
 
-    if isinstance(pixelscale, str):
-        pixelscale = hdulist[ext].header[pixelscale]
+    if hdulist is not None:
+        if isinstance(pixelscale, str):
+            pixelscale = hdulist[ext].header[pixelscale]
+        else:
+            pixelscale = float(pixelscale)
     else:
-        pixelscale = float(pixelscale)
+        pixelscale = 0.298 # Euclid NISP resolution by default (in arcsec/pixel)
 
     if angular_coordinate_unit != u.arcsec:
         coordinate_rescale = (1 * u.arcsec).to_value(angular_coordinate_unit)
@@ -424,9 +722,12 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
 
     if markcentroid:
         _log.info("measuring centroid to mark on plot...")
-        ceny, cenx = measure_centroid(hdulist, ext=ext, units='arcsec', relativeto='center', boxsize=20, threshold=0.1)
-        pixelscale_measure,cent_of_mass = measure_centroid(hdulist, ext=ext, units='arcsec', relativeto='center', boxsize=20, threshold=0.1)
-        
+        # ceny, cenx = measure_centroid(hdulist, ext=ext, units='arcsec', relativeto='center', boxsize=20, threshold=0.1)
+        if hdulist is not None:
+            pixelscale_measure,cent_of_mass = measure_centroid(hdulist, ext=ext, units='arcsec', relativeto='center', boxsize=20, threshold=0.1)
+        else : 
+            pixelscale_measure,cent_of_mass = measure_centroid(im, units='arcsec', relativeto='center', boxsize=20, threshold=0.1)
+            
         if (pixelscale_measure == None) and (hdulist == None) :
             pass
         else : 
@@ -448,11 +749,14 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
         ax.axhline(0, ls=':', color='k')
         ax.axvline(0, ls=':', color='k')
     if title is None:
-        try:
-            fspec = "%s, %s" % (hdulist[ext].header['INSTRUME'], hdulist[ext].header['FILTER'])
-        except KeyError:
-            fspec = str(hdulist_or_filename)
-        title = "PSF sim for " + fspec
+        if hdulist is not None:
+            try:
+                fspec = "%s, %s" % (hdulist[ext].header['INSTRUME'], hdulist[ext].header['FILTER'])
+            except KeyError:
+                fspec = str(hdulist_or_filename)
+            title = "PSF sim for " + fspec
+        else : 
+            title = "PSF"
     ax.set_title(title)
 
     if colorbar:
@@ -492,13 +796,51 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
         else:
             return ax
         
-# def plot_psf(image):
-#     """
-#     Plots a PSF image using holoviews.
-#     """
-#     import holoviews as hv
-#     hv.extension('bokeh')
-#     hv.output(size=200)
-#     hv.output(backend='bokeh')
-#     im_view = hv.Image(image).opts(colorbar=True, cmap='jet', logz=True, width=500, height=500, colorbar_opts={'title':'Intensity'})
-#     return im_view
+
+def display_ee(hdulist_or_filename=None, ext=0, overplot=False, ax=None, mark_levels=True, **kwargs):
+    """ Display Encircled Energy curve for a PSF
+
+    The azimuthally averaged encircled energy is plotted as a function of radius.
+
+    Parameters
+    ----------
+    hdulist_or_filename : fits.HDUlist or string
+        FITS file containing image to display encircled energy for.
+    ext : bool
+        FITS extension to use. Default is 0
+    overplot : bool
+        whether to overplot or clear and produce an new plot. Default false
+    ax : matplotlib Axes instance
+        axis to plot into. If not provided, current axis will be used.
+    mark_levels : bool
+        If set, mark and label on the plots the radii for 50%, 80%, 95% encircled energy.
+        Default is True
+
+    """
+    if isinstance(hdulist_or_filename, str):
+        hdu_list = fits.open(hdulist_or_filename)
+    elif isinstance(hdulist_or_filename, fits.HDUList):
+        hdu_list = hdulist_or_filename
+    else:
+        raise ValueError("input must be a filename or HDUlist")
+
+    radius, profile, ee = radial_profile(hdu_list, ee=True, ext=ext, **kwargs)
+
+    if not overplot:
+        if ax is None:
+            plt.clf()
+            ax = plt.subplot(111)
+
+    ax.plot(radius, ee)  # , nonposy='clip')
+    if not overplot:
+        ax.set_xlabel("Radius [arcsec]")
+        ax.set_ylabel("Encircled Energy")
+
+    if mark_levels:
+        for level in [0.5, 0.8, 0.95]:
+            try : # Here is the modified part, that allows to plot EE when the PSF is such that the EE90 isn't on the graph (thus np.where(ee > level) is empty)
+                ee_lev = radius[np.where(ee > level)[0][0]]
+                yoffset = 0 if level < 0.9 else -0.05
+                ax.text(ee_lev + 0.1, level + yoffset, 'EE=%2d%% at r=%.3f"' % (level * 100, ee_lev))
+            except :
+                pass

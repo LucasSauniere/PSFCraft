@@ -62,7 +62,7 @@ class GenericTelescope(poppy.instrument.Instrument):
         # filter_list   available filter names in order by wavelength for public api
         # _filters      a dict of named tuples with name, filename, & default_nlambda with the filter name as the key
         # self.filter_list, self._filters = self._get_filter_list()
-        self.filter_list, self._synphot_bandpasses = self._get_filter_list()
+        self.filter_list, self._filters = self._get_filter_list()
         
         # choose a default filter, in case the user doesn't specify one
         self.filter = self.filter_list[0]

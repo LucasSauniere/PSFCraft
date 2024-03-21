@@ -1,5 +1,5 @@
 
-# from psfcraft_sub.utils import PSF_Generator
+# from psfcraft.utils import PSF_Generator
 
 # list_parameters = list(PSF_Generator.__init__.__defaults__)
 # list_parameters.remove('mono') # Remove chromatism parameter 

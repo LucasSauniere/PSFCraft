@@ -43,3 +43,6 @@ result/
 # Build and documentation
 build/
 docs/_build/
+
+
+commit_comments.txt

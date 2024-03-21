@@ -1,5 +1,5 @@
 
-from psfcraft_sub.utils import PSF_Generator
+from psfcraft.utils import PSF_Generator
 
 OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
 OPTICS_VERSION_DEFAULT = '1_5'

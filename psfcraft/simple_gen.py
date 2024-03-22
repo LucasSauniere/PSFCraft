@@ -2,7 +2,7 @@
 from psfcraft.utils import PSF_Generator
 
 OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
-OPTICS_VERSION_DEFAULT = '1_5'
+OPTICS_VERSION_DEFAULT = '1_4'
 OPTICS_PRIMARY_RADIUS = 0.5
 OPTICS_SECONDARY_RADIUS = 0.1
 

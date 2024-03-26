@@ -16,8 +16,8 @@ import os
 # Environment variable pointing where the datasets and models are stored.
 global_path = "/datadec/cppm/sauniere/"
 
-get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,optics_version)
-get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,optics_version)
+get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
+get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
 
 def get_opticsname_version(dataset_name):
     optics_name = dataset_name.split("_")[0]

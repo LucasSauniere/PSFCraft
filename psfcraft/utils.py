@@ -254,7 +254,6 @@ class PSF_Generator :
                 return True
         return False
 
-
     def simulate_single_psf(self,
                             wfe_budget=[0],
                             source=1e-6,
@@ -282,6 +281,11 @@ class PSF_Generator :
         print("\nComputation started !")
         print('Path data : ',self.path)
         print('Filename data : ',self.filename_psfs)
+
+        # Check if the directory exists, if not, create it
+        if not os.path.exists(self.path):
+            os.makedirs(self.path)
+            print(f"Directory {self.path} created.")
 
         if not(self.existing_file()):
 

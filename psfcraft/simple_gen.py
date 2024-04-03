@@ -1,6 +1,10 @@
 
 from psfcraft.utils import PSF_Generator
 
+# # Allows to compute simulations on a single thread per CPU
+# import os
+# os.environ['OMP_NUM_THREADS'] = '1'
+
 OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
 OPTICS_VERSION_DEFAULT = '1_5'
 OPTICS_PRIMARY_RADIUS = 0.5

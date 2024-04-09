@@ -30,6 +30,7 @@ Thumbs.db
 
 # Virtual environments
 venv/
+.venv/
 .env/
 
 # Nix
@@ -48,3 +49,8 @@ dist/
 psfcraft.egg-info/
 
 commit_comments.txt
+
+# mkdocs build files
+docs/images/
+docs/index.md
+public/

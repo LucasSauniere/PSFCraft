@@ -95,3 +95,38 @@ For open source projects, say how it is licensed.
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
 
+## Build the documentation
+
+The documentaion is build with Python and [`mkdocs`](http://mkdocs.org).
+
+This website has been created from the design of the [machine-learning@in2p3.fr website](mlin2p3).
+Thank you to Alexandre and David for sharing the sources.
+
+[mlin2p3]: https://gitlab.in2p3.fr/machine-learning/machine-learning.pages.in2p3.fr
+
+### Local setup
+
+- Create a virtual environment (optional but recommended)
+    ```sh
+    python -m venv venv
+    source venv/bin/activate
+    ```
+- Install the dependencies
+    ```sh
+    python -m pip install -r requirements.txt
+    ```
+
+### Local build
+
+- Build website with live-reloading server for development
+    ```sh
+    mkdocs serve
+    ```
+- Strict building of the website (check)
+    ```sh
+    make test
+    ```
+- Build the website 
+    ```sh
+    make build
+    ```

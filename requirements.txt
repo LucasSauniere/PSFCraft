@@ -1,0 +1,6 @@
+numpy
+pandas
+poppy
+mkdocs
+mkdocs-material
+BeautifulSoup4

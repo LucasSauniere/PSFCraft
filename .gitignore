@@ -41,8 +41,10 @@ result/
 /gnu/store/
 
 # Build and documentation
+# Build and documentation
 build/
 docs/_build/
-
+dist/
+psfcraft.egg-info/
 
 commit_comments.txt

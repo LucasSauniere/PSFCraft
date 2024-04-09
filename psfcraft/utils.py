@@ -441,7 +441,7 @@ class PSF_Reader:
         # self.size_psf = file['METADATA']['size_psf'][()]
         # self.min_J = 1
         # self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
-        # self.N_psfs = file['METADATA']['n_psfs'][()]
+        # self.n_psfs = file['METADATA']['n_psfs'][()]
         # self.max_J = file['METADATA']['max_J'][()]
         # self.wfe_budget = file['METADATA']['wfe_budget'][()]
         # self.chromatism = file['METADATA']['chromatism'][()]
@@ -459,6 +459,7 @@ class PSF_Reader:
         self.load_metadata()
 
     def load_metadata(self):
+        self.min_J = 1
         with h5py.File(self.filepath, 'r') as file:
             metadata_group = file['METADATA']
             for key in metadata_group.keys():

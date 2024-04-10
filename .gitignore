@@ -47,7 +47,7 @@ build/
 docs/_build/
 dist/
 psfcraft.egg-info/
-
+shell.nix
 commit_comments.txt
 
 # mkdocs build files

@@ -38,6 +38,7 @@ theme:
 # Content
 nav:
   - Home: index.md
+  - API: api.md
   - People: people.md
   - Publications: publications.md
   - Funding: sponsors.md
@@ -45,6 +46,9 @@ nav:
 # Plugins
 plugins:
   - search
+  - mkdocstrings
+  - mkdocs-jupyter
+
 copyright: Copyright &copy; CNRS 2022 – Maintained by William Gillard and Julien Zoubian
 
 # Mkdocs material extensions

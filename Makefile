@@ -3,6 +3,7 @@
 pre-build:
 	cp README.md docs/index.md
 	cp -r images docs/
+	cp notebooks/*.ipynb docs/
 
 build: clean pre-build
 	mkdocs build

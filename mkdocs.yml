@@ -38,6 +38,7 @@ theme:
 # Content
 nav:
   - Home: index.md
+  - Introduction: Introduction_PSFCraft.ipynb
   - API: api.md
   - People: people.md
   - Publications: publications.md

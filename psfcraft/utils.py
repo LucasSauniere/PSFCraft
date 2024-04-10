@@ -81,6 +81,10 @@ def psf_computation(object,
                     wfe_budget,
                     source,
                     sampling_wl):
+    """
+    This function computes the PSF of a given optical system.
+    It takes as input the optical system object, the WFE budget, the source and the sampling wavelength.
+    """
     object.wfe_coefficients = wfe_budget
     if sampling_wl is not None: 
         # Then polychromatic case

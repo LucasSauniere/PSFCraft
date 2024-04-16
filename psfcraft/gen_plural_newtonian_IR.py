@@ -25,45 +25,47 @@ SAMPLING_WL_DEFAULT = None
 if __name__=="__main__":
     
     import numpy as np 
-    from psfcraft.constants import GRISM_BGS_CUTS
-    for source in np.linspace(GRISM_BGS_CUTS[0]*1e-9,GRISM_BGS_CUTS[1]*1e-9,5):
-        version = "1"
-        """Instantiate a PSFGenerator to generate PSFs.
-        
-        Args:
-          optics_name: Name of the optics model to use.
-          optics_version: Version of the optics model. 
-          optics_primary_radius: Radius of the primary mirror.
-          optics_secondary_radius: Radius of the secondary mirror.
-        
-          size_psf: Size of the generated PSF images in pixels.
-          N_psfs: Number of PSFs to generate.
-          wfe_budget: Wavefront error budget to use for PSF generation.
+    from psfcraft.constants import GRISM_BGS_CUTS,GRISM_RGS_CUTS
+    
+    for bounds in [GRISM_BGS_CUTS,GRISM_RGS_CUTS]:
+        for source in np.linspace(bounds[0]*1e-9,bounds[1]*1e-9,5):
+          version = "1"
+          """Instantiate a PSFGenerator to generate PSFs.
           
-          source: Size of the astronomical source.
-          chromatism: Whether PSF is monochromatic or polychromatic.
-        
-          filter: Filter to apply.
-          sampling_wl: Wavelength sampling.
-        
-        Returns:
-          psf_gen: An initialized PSFGenerator instance.
-        """
-        psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
-                                optics_version = version,
-                                optics_primary_radius = OPTICS_PRIMARY_RADIUS,
-                                optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
+          Args:
+            optics_name: Name of the optics model to use.
+            optics_version: Version of the optics model. 
+            optics_primary_radius: Radius of the primary mirror.
+            optics_secondary_radius: Radius of the secondary mirror.
+          
+            size_psf: Size of the generated PSF images in pixels.
+            N_psfs: Number of PSFs to generate.
+            wfe_budget: Wavefront error budget to use for PSF generation.
+            
+            source: Size of the astronomical source.
+            chromatism: Whether PSF is monochromatic or polychromatic.
+          
+            filter: Filter to apply.
+            sampling_wl: Wavelength sampling.
+          
+          Returns:
+            psf_gen: An initialized PSFGenerator instance.
+          """
+          psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
+                                  optics_version = version,
+                                  optics_primary_radius = OPTICS_PRIMARY_RADIUS,
+                                  optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
 
-                                size_psf = SIZE_PSF,
-                                N_psfs = N_PSFS,
-                                wfe_budget = WFE_BUDGET,
-                                
-                                source = source, 
-                                chromatism = CHROMATISM,
+                                  size_psf = SIZE_PSF,
+                                  N_psfs = N_PSFS,
+                                  wfe_budget = WFE_BUDGET,
+                                  
+                                  source = source, 
+                                  chromatism = CHROMATISM,
 
-                                filter = FILTER_DEFAULT, 
-                                sampling_wl = SAMPLING_WL_DEFAULT 
-                                )
-                    
-        psf_gen.optical_system_initiator()
-        psf_gen.write_database_hdf5()
+                                  filter = FILTER_DEFAULT, 
+                                  sampling_wl = SAMPLING_WL_DEFAULT 
+                                  )
+                      
+          psf_gen.optical_system_initiator()
+          psf_gen.write_database_hdf5()

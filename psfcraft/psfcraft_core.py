@@ -47,8 +47,6 @@ class GenericTelescope(poppy.instrument.Instrument):
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
 
-        self._EuclidPSF_basepath = '../data'
-
         self._image_mask = None
         self._pupil_mask = None
 

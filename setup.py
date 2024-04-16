@@ -10,7 +10,8 @@ setup(
     install_requires=[ 
         'numpy', 
         'pandas', 
-        'poppy'
+        'poppy',
+        'tqdm'
     ], 
     url = 'https://gitlab.in2p3.fr/sauniere/psfcraft',
     license = 'MIT',

@@ -8,13 +8,15 @@ import numpy as np
 def draw_circular_mask(npix, x0, y0, radius):
     """
     Draw a circle on a 2D array.
+
     Parameters:
-    - array (numpy.ndarray): The 2D array to draw the circle on.
+    - npix (int): The size of the 2D array.
     - x0 (float): X-coordinate of the circle's center.
     - y0 (float): Y-coordinate of the circle's center.
     - radius (float): Radius of the circle.
+
     Returns:
-    - numpy.ndarray: The modified 2D array with the circle drawn.
+    - numpy.ndarray: The 2D array with the circle drawn.
     """
     # array = np.zeros((npix, npix))  # Create a 2D array filled with zeros
     y, x = np.ogrid[:npix, :npix]
@@ -24,7 +26,7 @@ def draw_circular_mask(npix, x0, y0, radius):
 
 class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     """
-    Documentation for the NewtonianTelescopeAperture class, representing the Euclid telescope's primary mirror geometry. 
+    NewtonianTelescopeAperture class, representing the primary and secondary mirrors geometry of Telescopes such as Newtonian. 
     The aperture features a primary circular mirror and a secondary mirror supported by three branches. 
 
     This class exclusively describes the pupil geometry and the support struts for the secondary mirror. 
@@ -38,6 +40,14 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     def __init__(self, optical_system_version='1',
                  primary_radius=0.5,secondary_radius=0.1,
                  *args, **kwargs):
+        """
+        Initialize the NewtonianTelescopeAperture.
+
+        Parameters:
+        - optical_system_version (str): The version of the optical system.
+        - primary_radius (float): Radius of the primary mirror.
+        - secondary_radius (float): Radius of the secondary mirror.
+        """
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
         self.primary_diameter = 2*primary_radius  # Diameter of the primary mirror
@@ -58,6 +68,12 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     def get_optical_system(self,optical_system_version = '1',*args,**kwargs):
         """
         Wrapper to return the optical system for a given version of a Newtonian Telescope aperture.
+
+        Parameters:
+        - optical_system_version (str): The version of the optical system.
+
+        Returns:
+        - list: The optical system components.
         """
         if "1_" in optical_system_version: #Thus the number after the version 
             version , N_branches = optical_system_version.split('_')
@@ -76,6 +92,13 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     def optical_compounds_v1(self,N_branches = 3,branches_thickness=0.02):
         '''
         Secondary held by N_branches rectilinear supports evenly spaced.
+
+        Parameters:
+        - N_branches (int): Number of secondary mirror supports.
+        - branches_thickness (float): Thickness of the supports.
+
+        Returns:
+        - list: The optical system components.
         '''
         
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
@@ -134,6 +157,12 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     def optical_compounds_v3(self,branches_thickness=0.02):
         '''
         4 branches spider.
+
+        Parameters:
+        - branches_thickness (float): Thickness of the supports.
+
+        Returns:
+        - list: The optical system components.
         '''
         N_branches = 4
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
@@ -157,9 +186,14 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     #     return [first,second]
     
     def optical_compounds_v5(self,branches_thickness=0.02):
-
         '''
         4 branches spider with shifted branches tangent to secondary mirror.
+
+        Parameters:
+        - branches_thickness (float): Thickness of the supports.
+
+        Returns:
+        - list: The optical system components.
         '''
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
         second = poppy.AsymmetricSecondaryObscuration(name='SecondaryMirror',secondary_radius=self.secondary_radius,
@@ -177,6 +211,12 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
     def optical_compounds_v6(self,branches_thickness=0.02):
         '''
         8 branches spider with shifted branches joining the secondary mirror in 4 distincts and equally spaced points (star shape).
+
+        Parameters:
+        - branches_thickness (float): Thickness of the supports.
+
+        Returns:
+        - list: The optical system components.
         '''
         first = poppy.CircularAperture(name='PrimaryMirror',radius=self.primary_radius)
         alpha = np.rad2deg(np.arctan(1/(np.sqrt(2)*self.primary_radius/self.secondary_radius-1)))

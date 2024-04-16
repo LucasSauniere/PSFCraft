@@ -30,25 +30,25 @@ if __name__=="__main__":
         for version in ['1_'+str(i) for i in range(8)]:
 
             """Instantiate a PSFGenerator to generate PSFs.
-            
+          
             Args:
-              optics_name: Name of the optics model to use.
-              optics_version: Version of the optics model. 
-              optics_primary_radius: Radius of the primary mirror.
-              optics_secondary_radius: Radius of the secondary mirror.
+              optics_name (str): Name of the optics model to use.
+              optics_version (str): Version of the optics model. 
+              optics_primary_radius (float): Radius of the primary mirror.
+              optics_secondary_radius (float): Radius of the secondary mirror.
             
-              size_psf: Size of the generated PSF images in pixels.
-              N_psfs: Number of PSFs to generate.
-              wfe_budget: Wavefront error budget to use for PSF generation.
+              size_psf (int): Size of the generated PSF images in pixels.
+              N_psfs (int): Number of PSFs to generate.
+              wfe_budget (list): Wavefront error budget to use for PSF generation.
               
-              source: Size of the astronomical source.
-              chromatism: Whether PSF is monochromatic or polychromatic.
+              source (float): Size of the astronomical source.
+              chromatism (str): Whether PSF is monochromatic or polychromatic.
             
-              filter: Filter to apply.
-              sampling_wl: Wavelength sampling.
+              filter (str): Filter to apply.
+              sampling_wl (float): Wavelength sampling.
             
             Returns:
-              psf_gen: An initialized PSFGenerator instance.
+              psf_gen (PSF_Generator): An initialized PSFGenerator instance.
             """
             psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
                                     optics_version = version,

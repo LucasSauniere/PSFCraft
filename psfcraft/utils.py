@@ -58,10 +58,21 @@ Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 2
 
 ############################### ZERNIKE UTILS ###############################
 
-def generate_coefficients(wfe_budget, 
-                          sec_factor=1.0):
+def generate_coefficients(wfe_budget, sec_factor=1.0):
     """
-    Generates a Numpy array of random coefficients for the Zernike polynomials following a uniform distribution.
+    Generates random coefficients for Zernike polynomials following a uniform distribution.
+
+    Parameters
+    ----------
+    wfe_budget : list
+        List of the Wavefront Error (WFE) budget for each Zernike coefficient.
+    sec_factor : float, optional
+        Scaling factor for secondary coefficients. Defaults to 1.0.
+
+    Returns
+    -------
+    numpy.ndarray
+        Array of random coefficients for Zernike polynomials.
     """
     return np.random.uniform(
         low=-1e-9 * np.array(wfe_budget) * sec_factor,
@@ -77,13 +88,25 @@ def generate_coefficients(wfe_budget,
 #                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
 #                 wfe_coefficients=[0.])
         
-def psf_computation(object,
-                    wfe_budget,
-                    source,
-                    sampling_wl):
+def psf_computation(object, wfe_budget, source, sampling_wl):
     """
-    This function computes the PSF of a given optical system.
-    It takes as input the optical system object, the WFE budget, the source and the sampling wavelength.
+    Computes the Point Spread Function (PSF) of an optical system.
+
+    Parameters
+    ----------
+    object : object
+        Optical system object.
+    wfe_budget : list
+        List of the WFE budget for each Zernike coefficient.
+    source : float
+        Wavelength of the source.
+    sampling_wl : float or None
+        Sampling wavelength for the spectra. None for monochromatic sources.
+
+    Returns
+    -------
+    tuple
+        Tuple containing the WFE budget, PSF for the source and PSF for the background.
     """
     object.wfe_coefficients = wfe_budget
     if sampling_wl is not None: 
@@ -97,49 +120,65 @@ def psf_computation(object,
 
 def psf_computation_parallel(args):
     """
-    The psf_computation_parallel function is a wrapper for psf_computation in case it has plural arguments.
-    It allows it to be used with the multiprocessing.Pool.imap() method for parallel processing.
-    """
-    return psf_computation(*args)
-
-class PSF_Generator : 
-    """
-    This class is used to generate a database of PSFs.
-    First we must set the parameters of the PSFs we want to generate.
-    Then we can generate the PSFs and save them in a file.
+    Wrapper for psf_computation to be used with multiprocessing.Pool.imap() for parallel processing.
 
     Parameters
     ----------
-    optics_name : str
-        Name of the optical system. By default, it is NewtonianTelescope.
-        Options : Euclid
-    optics_version : str
-        Version of the optical system. By default, it is 0, so no struts. 
-        The optical version is contained in psfcraft_core.py and might be updated.
-    
-    size_psf : int
-        Size of the PSFs in pixels. The PSFs are square so only one parameter is needed.
-    N_psfs : int
-        Total number of PSFs to generate for the dataset.
-    wfe_budget : list
-        List of the WFE budget for each Zernike coefficient. 
-        The coefficients are ordered according to Noll's indexation.
-    
-    source : float or list
-        If source is a float, it is the wavelength of the monochromatic source in nanometers.
-        If source is a list, it must be 'random_uniform' or 'random_normal'.
-        In the first case, the source is a random spectral type with equal probability.
-        In the second case, the source is a random spectral type with a normal distribution.
+    args : tuple
+        Tuple of arguments for psf_computation.
 
-    filter : None, str or list
-        Filter used for the PSFs. By default, it is None
-        Options : None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks' or [bound_inf_bound_sup] in nm (to be implemented)
-
-    sampling_wl : None, int or str
-        Sampling wavelength for the spectra in nanometers. As the default source is monochromatic, sampling_wl is set to None.
-        Could be set to "non-linear" to have a non-linear sampling of the spectra (could be useful for emission or absorption lines).
-
+    Returns
+    -------
+    tuple
+        Result of psf_computation.
     """
+    return psf_computation(*args)
+
+class PSF_Generator:
+    """
+    This class generates a database of Point Spread Functions (PSFs) for optical systems.
+
+    Parameters
+    ----------
+    optics_name : str, optional
+        Name of the optical system. Defaults to 'NewtonianTelescope'. Options: 'Euclid'.
+    optics_version : str, optional
+        Version of the optical system. Defaults to '0', indicating no struts.
+    size_psf : int, optional
+        Size of the PSFs in pixels. Defaults to 32.
+    N_psfs : int, optional
+        Total number of PSFs to generate for the dataset. Defaults to 1000.
+    wfe_budget : list, optional
+        List of the Wavefront Error (WFE) budget for each Zernike coefficient.
+    source : float or list, optional
+        Wavelength of the monochromatic source in nanometers or a list specifying the type of random spectral source.
+    filter : None, str or list, optional
+        Filter used for the PSFs. Options: None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks', or [lower_bound, upper_bound] in nm.
+    sampling_wl : None, int or str, optional
+        Sampling wavelength for the spectra in nanometers. Defaults to None. Can be set to "non-linear".
+
+    Attributes
+    ----------
+    OPTICS_NAME_DEFAULT : str
+        Default name of the optical system.
+    OPTICS_VERSION_DEFAULT : str
+        Default version of the optical system.
+    ...
+
+    Methods
+    -------
+    __init__(optics_name, optics_version, size_psf, N_psfs, wfe_budget, source, filter, sampling_wl)
+        Initializes the PSF_Generator with specified parameters.
+    optical_system_initiator()
+        Initiates the optical system using psfcraft_core.
+    simulate_single_psf(wfe_budget, source, sampling_wl)
+        Simulates a single PSF.
+    simulate_worst_psf()
+        Returns the PSF with maximum coefficients.
+    write_database_hdf5()
+        Writes the generated PSFs to an HDF5 file.
+    """
+
 
     OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
     OPTICS_VERSION_DEFAULT = '0'
@@ -398,7 +437,19 @@ class PSF_Generator :
             
 def get_noisy_psfs(psfs, SNR):
     """
-    Adds random noise to each image resulting in a required SNR.
+    Adds random noise to each image to achieve a required Signal-to-Noise Ratio (SNR).
+
+    Parameters
+    ----------
+    psfs : numpy.ndarray
+        Array containing the Point Spread Function (PSF) images.
+    SNR : float
+        Desired Signal-to-Noise Ratio (SNR) for the noisy PSFs.
+
+    Returns
+    -------
+    numpy.ndarray
+        Array containing the noisy PSFs.
     """
     # Calculate the signal power for all images
     signal_power = np.sqrt(np.sum(psfs**2, axis=(1, 2), keepdims=True))
@@ -412,9 +463,21 @@ def get_noisy_psfs(psfs, SNR):
     return noisy_psfs
 
 
-def sym_to_abs(weights,minJ=1):
+def sym_to_abs(weights, minJ=1):
     """
-    Converts even radial orders coefficients to positive when negative.
+    Converts even radial order coefficients to positive when negative.
+
+    Parameters
+    ----------
+    weights : numpy.ndarray
+        Array containing the Zernike coefficients.
+    minJ : int, optional
+        Minimum radial order. Defaults to 1.
+
+    Returns
+    -------
+    numpy.ndarray
+        Array containing the Zernike coefficients with positive even radial orders.
     """
     weights_abs = np.copy(weights)
     for i in range(weights.shape[0]):
@@ -423,12 +486,32 @@ def sym_to_abs(weights,minJ=1):
                 weights_abs[i,j] = np.abs(weights[i,j])
     return weights_abs
 
-class PSF_Reader: 
+class PSF_Reader:
     """
-    This class is used to read the PSFs from a file.
-    """
+    Class for reading PSFs from a file.
 
-    def __init__(self, filename_psfs, oversampled = False, scale=1):
+    Attributes
+    ----------
+    filename_psfs : str
+        Name of the file containing PSFs.
+    oversampled : bool
+        Whether the PSFs are oversampled.
+    scale : float
+        Scale factor for the PSFs.
+    """
+    def __init__(self, filename_psfs, oversampled=False, scale=1):
+        """
+        Initializes a PSF_Reader object.
+
+        Parameters
+        ----------
+        filename_psfs : str
+            Name of the file containing PSFs.
+        oversampled : bool, optional
+            Whether the PSFs are oversampled. Defaults to False.
+        scale : float, optional
+            Scale factor for the PSFs. Defaults to 1.
+        """
         self.filename_psfs = filename_psfs
         self.optics_name, self.optics_version = get_opticsname_version(filename_psfs)
         self.filepath = os.path.join(get_path_data(self.optics_name, self.optics_version), filename_psfs)
@@ -463,6 +546,9 @@ class PSF_Reader:
         self.load_metadata()
 
     def load_metadata(self):
+        """
+        Loads metadata from the file.
+        """
         self.min_J = 1
         with h5py.File(self.filepath, 'r') as file:
             metadata_group = file['METADATA']
@@ -474,6 +560,14 @@ class PSF_Reader:
                 self.source = metadata_group['wavelength'][()]
 
     def get_psfs_weights(self):
+        """
+        Retrieves PSFs and weights from the file.
+
+        Returns
+        -------
+        tuple
+            Tuple containing PSFs and weights.
+        """
         print('Retrieving the psfs and weights.')
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
@@ -486,17 +580,30 @@ class PSF_Reader:
             file.close()
         return psfs,weights
 
-    def normalization(self,X,X_noisy,Y,Y_abs,norm_psf='min_max',norm_weights='max'):
-        '''
-        Normalize the data with different methods and returns normalized_psfs,normalized_weights.
-        By default it is min-max normalization for psfs and max for weights.
-        type = 'none', 'max' , 'min_max' , 'mean' , 'z_score' 
-            - None: This method does not normalize the data.
-            - Max normalization: This method scales the data so that it has a maximum of one.
-            - Min-Max normalization: This method scales the data so that it falls within a range of [0,1].
-            - Mean normalization: This method scales the data so that it has a mean of zero.
-            - Z-Score normalization: This method scales the data so that it has a mean of zero and a standard deviation of one.
-        '''
+    def normalization(self, X, X_noisy, Y, Y_abs, norm_psf='min_max', norm_weights='max'):
+        """
+        Normalize the data with different methods and return normalized PSFs and weights.
+
+        Parameters
+        ----------
+        X : numpy.ndarray
+            Original PSFs.
+        X_noisy : numpy.ndarray
+            Noisy PSFs.
+        Y : numpy.ndarray
+            Original weights.
+        Y_abs : numpy.ndarray
+            Absolute weights.
+        norm_psf : str, optional
+            Normalization method for PSFs. Defaults to 'min_max'.
+        norm_weights : str, optional
+            Normalization method for weights. Defaults to 'max'.
+
+        Returns
+        -------
+        list
+            List containing normalized PSFs and weights.
+        """
         self.norm_psf = norm_psf ; self.norm_weights = norm_weights
         output = [] ; self.dict_min_max_mean_std = {}
         for count,type,data,label in zip(range(4),[norm_psf,norm_psf,norm_weights,norm_weights],[X,X_noisy,Y,Y_abs],['X','X_noisy','Y','Y_abs']):
@@ -517,11 +624,20 @@ class PSF_Reader:
         # self.modif_psfs, self.modif_weights = output
         return(output)
     
-    def preprocess(self,noise=None):
-        '''
-        Preprocess the data by resizing the images and normalizing them.
-        noise : int, SNR value for the noisy data
-        '''
+    def preprocess(self, noise=None):
+        """
+        Preprocesses the data by resizing the images and normalizing them.
+
+        Parameters
+        ----------
+        noise : int, optional
+            SNR value for the noisy data.
+
+        Returns
+        -------
+        tuple
+            Tuple containing preprocessed PSFs and weights.
+        """
         print("\n\nBeginning preprocessing...")
         psfs, weights = self.get_psfs_weights()
         weights = weights[:, 1:]  # We remove the first column which is the piston
@@ -541,19 +657,54 @@ class PSF_Reader:
         return X_N, X_noisy_N, Y_N, Y_abs_N
 
 
-    def noisy_data(self,X,SNR = 5):
+    def noisy_data(self, X, SNR=5):
+        """
+        Adds random noise to the PSFs.
+
+        Parameters
+        ----------
+        X : numpy.ndarray
+            Array containing the PSFs.
+        SNR : float, optional
+            Signal-to-Noise Ratio (SNR) for the noisy PSFs. Defaults to 5.
+
+        Returns
+        -------
+        numpy.ndarray
+            Array containing the noisy PSFs.
+        """
         X_noisy = get_noisy_psfs(X,SNR)
         return X_noisy
     
     def get_psf(self, index):
         """
         Returns the PSF at the given index.
+
+        Parameters
+        ----------
+        index : int
+            Index of the PSF.
+
+        Returns
+        -------
+        numpy.ndarray
+            PSF at the given index.
         """
         return self.all_psfs[index]
 
     def get_weight(self, index):
         """
         Returns the weight at the given index.
+
+        Parameters
+        ----------
+        index : int
+            Index of the weight.
+
+        Returns
+        -------
+        numpy.ndarray
+            Weight at the given index.
         """
         return self.all_weights[index]
 
@@ -563,19 +714,35 @@ from poppy.utils import imshow_with_mouseover, measure_centroid
 from matplotlib import colors
 def plot_psf(image):
     """
-    Plots a PSF image.
+    Plots a Point Spread Function (PSF) image.
+
+    Parameters
+    ----------
+    image : numpy.ndarray
+        Array containing the PSF image.
     """
     plt.figure(figsize=(10,10))
     plt.imshow(image, norm=colors.LogNorm(), cmap='jet')
     plt.colorbar(fraction=0.046, pad=0.04)
     plt.show()
 
-def imshow_comparison(X,*kwargs,titles=[],n=6,random=False):
-    '''
-    Allows to compare the PSFs, for example the original PSFs, the noisy PSFs and the denoised PSFs
-    titles : list of str is the list of titles for each dataset
-    n : int is the number of PSFs to compare per dataset
-    '''
+def imshow_comparison(X, *kwargs, titles=[], n=6, random=False):
+    """
+    Compares multiple datasets of Point Spread Functions (PSFs) by plotting images.
+
+    Parameters
+    ----------
+    X : numpy.ndarray
+        Original PSFs.
+    *kwargs : list of numpy.ndarray
+        Additional datasets of PSFs to compare.
+    titles : list of str
+        List of titles for each dataset.
+    n : int, optional
+        Number of PSFs to compare per dataset. Defaults to 6.
+    random : bool, optional
+        Whether to select PSFs randomly. Defaults to False.
+    """
     list_kwargs = [X] + [e for e in kwargs]
     if len(titles)!=len(list_kwargs):
         raise ValueError('The number of titles must be equal to the number of datasets')
@@ -606,64 +773,47 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 colorbar_orientation='vertical', pixelscale='PIXELSCL',
                 ax=None, return_ax=False, interpolation=None, cube_slice=None,
                 angular_coordinate_unit=u.arcsec):
-    """Display nicely a PSF from a given hdulist or filename
-
-    This is extensively configurable. In addition to making an attractive display, for
-    interactive usage this function provides a live display of the pixel value at a
-    given (x,y) as you mouse around the image.
+    """
+    Display a Point Spread Function (PSF) image.
 
     Parameters
     ----------
-    hdulist_or_filename : fits.hdulist or string
-        FITS file containing image to display.
-    ext : int
-        FITS extension. default = 0
-    vmin, vmax : float
-        min and max for image display scaling
-    scale : str
-        'linear' or 'log', default is log
-    cmap : matplotlib.cm.Colormap instance or None
-        Colormap to use. If not given, taken from user's
-        `poppy.conf.cmap_sequential` (Default: 'gist_heat').
-    title : string, optional
-        Set the plot title explicitly.
-    imagecrop : float
-        size of region to display (default is whole image)
-    adjust_for_oversampling : bool
-        rescale to conserve surface brightness for oversampled PSFs?
-        (Making this True conserves surface brightness but not
-        total flux.) Default is False, to conserve total flux.
-    normalize : string
-        set to 'peak' to normalize peak intensity =1, or to 'total' to
-        normalize total flux=1. Default is no normalization.
-    crosshairs : bool
-        Draw a crosshairs at the image center (0, 0)? Default: False.
-    markcentroid : bool
-        Draw a crosshairs at the image centroid location?
-        Centroiding is computed with the JWST-standard moving box
-        algorithm. Default: False.
-    colorbar : bool
-        Draw a colorbar on the image?
-    colorbar_orientation : 'vertical' (default) or 'horizontal'
-        How should the colorbar be oriented? (Note: Updating a plot and
-        changing the colorbar orientation is not supported. When replotting
-        in the same axes, use the same colorbar orientation.)
-    pixelscale : str or float
-        if str, interpreted as the FITS keyword name for the pixel scale in arcsec/pixels.
-        if float, used as the pixelscale directly.
-    ax : matplotlib.Axes instance
-        Axes to display into.
-    return_ax : bool
-        Return the axes to the caller for later use? (Default: False)
-        When True, this function returns a matplotlib.Axes instance, or a
-        tuple of (ax, cb) where the second is the colorbar Axes.
-    interpolation : string
-        Interpolation technique for PSF image. Default is None,
-        meaning it is taken from matplotlib's `image.interpolation`
-        rcParam.
-    cube_slice : int or None
-        if input PSF is a datacube from calc_datacube, which slice
-        of the cube should be displayed?
+    hdulist_or_filename : fits.HDUlist or str
+        FITS file containing the PSF image.
+    ext : int, optional
+        FITS extension. Defaults to 0.
+    vmin, vmax : float, optional
+        Minimum and maximum values for image scaling. Defaults to 1e-7 and 1e-1.
+    scale : str, optional
+        Scale for image display ('linear' or 'log'). Defaults to 'log'.
+    cmap : matplotlib.cm.Colormap instance or None, optional
+        Colormap to use. Defaults to None.
+    title : str, optional
+        Title for the plot. Defaults to None.
+    imagecrop : float, optional
+        Size of the region to display. Defaults to None.
+    adjust_for_oversampling : bool, optional
+        Whether to rescale for oversampling. Defaults to False.
+    normalize : str, optional
+        Normalization method for the PSF image. Defaults to 'None'.
+    crosshairs : bool, optional
+        Whether to draw crosshairs at the image center. Defaults to False.
+    markcentroid : bool, optional
+        Whether to mark the centroid location. Defaults to False.
+    colorbar : bool, optional
+        Whether to draw a colorbar. Defaults to True.
+    colorbar_orientation : str, optional
+        Orientation of the colorbar ('vertical' or 'horizontal'). Defaults to 'vertical'.
+    pixelscale : str or float, optional
+        Pixel scale in arcsec/pixels. Defaults to 'PIXELSCL'.
+    ax : matplotlib.Axes instance, optional
+        Axes to display into. Defaults to None.
+    return_ax : bool, optional
+        Whether to return the axes. Defaults to False.
+    interpolation : str, optional
+        Interpolation technique for the PSF image. Defaults to None.
+    cube_slice : int or None, optional
+        Slice of the PSF datacube to display. Defaults to None.
     angular_coordinate_unit : astropy Unit
         Coordinate unit to use for axes display. Default is arcseconds.
     """
@@ -830,7 +980,8 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
         
 
 def display_ee(hdulist_or_filename=None, ext=0, overplot=False, ax=None, mark_levels=True, **kwargs):
-    """ Display Encircled Energy curve for a PSF
+    """
+    Display Encircled Energy curve for a PSF
 
     The azimuthally averaged encircled energy is plotted as a function of radius.
 
@@ -847,7 +998,6 @@ def display_ee(hdulist_or_filename=None, ext=0, overplot=False, ax=None, mark_le
     mark_levels : bool
         If set, mark and label on the plots the radii for 50%, 80%, 95% encircled energy.
         Default is True
-
     """
     if isinstance(hdulist_or_filename, str):
         hdu_list = fits.open(hdulist_or_filename)

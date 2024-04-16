@@ -1,4 +1,5 @@
 # Python
+psfcraft.egg-info/
 __pycache__/
 *.pyc
 *.pyo
@@ -6,6 +7,8 @@ __pycache__/
 *.pyz
 *.pyw
 *.pyc
+
+*.egg-info
 
 # Compiled source
 *.com

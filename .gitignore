@@ -1,6 +1,7 @@
 # Python
 psfcraft.egg-info/
 __pycache__/
+psfcraft/__pycache__/
 *.pyc
 *.pyo
 *.pyd

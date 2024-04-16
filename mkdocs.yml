@@ -38,7 +38,9 @@ theme:
 # Content
 nav:
   - Home: index.md
-  - Introduction: Introduction_PSFCraft.ipynb
+  - PSFCraft in Action:
+    - Introduction: Introduction_PSFCraft.ipynb
+    - Encircled Energy Study: EncircledEnergy_Study.ipynb
   - API: api.md
   - People: people.md
   - Publications: publications.md

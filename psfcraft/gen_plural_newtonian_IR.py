@@ -66,6 +66,6 @@ if __name__=="__main__":
                                   filter = FILTER_DEFAULT, 
                                   sampling_wl = SAMPLING_WL_DEFAULT 
                                   )
-                      
           psf_gen.optical_system_initiator()
+          psf_gen.obj.pixelscale = 0.298 # Euclid Pixel scale
           psf_gen.write_database_hdf5()

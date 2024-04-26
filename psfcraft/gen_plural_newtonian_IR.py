@@ -2,7 +2,7 @@
 from psfcraft.utils import PSF_Generator
 
 OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
-OPTICS_VERSION_DEFAULT = '1_5'
+# OPTICS_VERSION_DEFAULT = '1_5'
 OPTICS_PRIMARY_DIAMETER = 1.2
 OPTICS_PRIMARY_RADIUS = OPTICS_PRIMARY_DIAMETER/2
 # Based on the following information :
@@ -32,45 +32,48 @@ if __name__=="__main__":
     import numpy as np 
     from psfcraft.constants import GRISM_BGS_CUTS,GRISM_RGS_CUTS
     
-    for bounds in [GRISM_BGS_CUTS,GRISM_RGS_CUTS]:
-        for source in np.linspace(bounds[0]*1e-9,bounds[1]*1e-9,5):
-            version = "1"
-            """Instantiate a PSFGenerator to generate PSFs.
-            
-            Args:
-              optics_name (str): Name of the optics model to use.
-              optics_version (str): Version of the optics model. 
-              optics_primary_radius (float): Radius of the primary mirror.
-              optics_secondary_radius (float): Radius of the secondary mirror.
-            
-              size_psf (int): Size of the generated PSF images in pixels.
-              N_psfs (int): Number of PSFs to generate.
-              wfe_budget (list): Wavefront error budget to use for PSF generation.
-              
-              source (float): Size of the astronomical source.
-              chromatism (str): Whether PSF is monochromatic or polychromatic.
-            
-              filter (str): Filter to apply.
-              sampling_wl (float): Wavelength sampling.
-            
-            Returns:
-              psf_gen (PSF_Generator): An initialized PSFGenerator instance.
-            """
-            psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
-                                    optics_version = version,
-                                    optics_primary_radius = OPTICS_PRIMARY_RADIUS,
-                                    optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
+    # for bounds in [GRISM_BGS_CUTS,GRISM_RGS_CUTS]:
+    # sources = np.linspace(bounds[0]*1e-9,bounds[1]*1e-9,5)
+    step = 50
+    sources = np.arange(900,1900+step,step)
+    for source in sources:
+        version = "2"
+        """Instantiate a PSFGenerator to generate PSFs.
+        
+        Args:
+          optics_name (str): Name of the optics model to use.
+          optics_version (str): Version of the optics model. 
+          optics_primary_radius (float): Radius of the primary mirror.
+          optics_secondary_radius (float): Radius of the secondary mirror.
+        
+          size_psf (int): Size of the generated PSF images in pixels.
+          N_psfs (int): Number of PSFs to generate.
+          wfe_budget (list): Wavefront error budget to use for PSF generation.
+          
+          source (float): Size of the astronomical source.
+          chromatism (str): Whether PSF is monochromatic or polychromatic.
+        
+          filter (str): Filter to apply.
+          sampling_wl (float): Wavelength sampling.
+        
+        Returns:
+          psf_gen (PSF_Generator): An initialized PSFGenerator instance.
+        """
+        psf_gen = PSF_Generator(optics_name = OPTICS_NAME_DEFAULT,
+                                optics_version = version,
+                                optics_primary_radius = OPTICS_PRIMARY_RADIUS,
+                                optics_secondary_radius = OPTICS_SECONDARY_RADIUS,
 
-                                    size_psf = SIZE_PSF,
-                                    N_psfs = N_PSFS,
-                                    wfe_budget = WFE_BUDGET,
-                                    
-                                    source = source, 
-                                    chromatism = CHROMATISM,
+                                size_psf = SIZE_PSF,
+                                N_psfs = N_PSFS,
+                                wfe_budget = WFE_BUDGET,
+                                
+                                source = source, 
+                                chromatism = CHROMATISM,
 
-                                    filter = FILTER_DEFAULT, 
-                                    sampling_wl = SAMPLING_WL_DEFAULT 
-                                    )
-            psf_gen.optical_system_initiator()
-            psf_gen.obj.pixelscale = 0.298 # Euclid Pixel scale
-            psf_gen.write_database_hdf5()
+                                filter = FILTER_DEFAULT, 
+                                sampling_wl = SAMPLING_WL_DEFAULT 
+                                )
+        psf_gen.optical_system_initiator()
+        psf_gen.obj.pixelscale = 0.298 # Euclid Pixel scale
+        psf_gen.write_database_hdf5()

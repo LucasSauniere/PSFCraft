@@ -114,6 +114,27 @@ class NewtonianTelescopeAperture(poppy.CompoundAnalyticOptic):
                                                         )
             return [first,second]
 
+    def optical_compounds_v2(self):
+        '''
+        Closest model, using that secondary area is 30% of primary area.
+        Taking primary radius as 0.6m, then secondary radius is 0.199 m
+        There is a doubt about the orientation of the secondary mirror. By default stars diffraction spikes are directed to the right with the angles attribute.
+        '''
+        orientation = 'right' # Used to flip the secondary mirror orientation
+        angles = (15,135,255) if orientation=='left' else (360-15,360-135,360-255)
+        first = poppy.CircularAperture(radius=self.primary_radius,
+                                # *args, **kwargs
+                                )
+        second = poppy.AsymmetricSecondaryObscuration(secondary_radius=self.secondary_radius,
+                                                    support_angle=(15, 255, 135), # clockwise starting from top 
+                                                    support_width=3*[0.012],
+                                                    # support_offset_x=[0.009, 0.042, -0.012],
+                                                    support_offset_x=[0.15, 0., 0.],
+                                                    support_offset_y=[0., -0.15, 0.19],
+                                                    )
+        return [first,second]
+        # return [first, second]
+
     # def optical_compounds_v2(self):
     #     # Need to add a parameter 'branches_thickness'
     #     '''

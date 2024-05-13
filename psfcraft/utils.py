@@ -744,7 +744,7 @@ def imshow_comparison(X, *kwargs, titles=[], n=6, random=False):
         Whether to select PSFs randomly. Defaults to False.
     """
     list_kwargs = [X] + [e for e in kwargs]
-    if len(titles)!=len(list_kwargs):
+    if len(titles)!=len(list_kwargs) and len(list_kwargs)!=0:
         raise ValueError('The number of titles must be equal to the number of datasets')
     n_rows , n_cols = 1+len(kwargs) , n
     fig,axes = plt.subplots(n_rows,n_cols,figsize=(n*4,2*(1+len(kwargs))))

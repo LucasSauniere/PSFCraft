@@ -35,7 +35,8 @@ if __name__=="__main__":
     # for bounds in [GRISM_BGS_CUTS,GRISM_RGS_CUTS]:
     # sources = np.linspace(bounds[0]*1e-9,bounds[1]*1e-9,5)
     step = 50
-    sources = np.arange(900,1900+step,step)
+    sources = np.arange(900,1900+step,step)*1e-9
+    # sources = np.arange(1950,2000+step,step)*1e-9
     for source in sources:
         version = "2"
         """Instantiate a PSFGenerator to generate PSFs.

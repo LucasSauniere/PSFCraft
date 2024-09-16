@@ -3,7 +3,7 @@ pandas
 poppy
 mkdocs
 mkdocs-material
-BeautifulSoup4
 mkdocstrings
 mkdocs-jupyter
 mkdocstrings-python
+h5py

@@ -16,6 +16,7 @@ import os
 # Environment variable pointing where the datasets and models are stored.
 # global_path = "/datadec/cppm/sauniere/"
 global_path = os.environ.get('GLOBAL_PATH')
+# global_path = "/renoir/sauniere/Desktop/Thesis/Modules/psfcraft/data"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)

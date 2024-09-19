@@ -60,3 +60,7 @@ docs/index.md
 docs/LICENSE.md
 docs/*.ipynb
 public/
+
+# vscode
+.devcontainer
+.github

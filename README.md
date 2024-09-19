@@ -25,7 +25,7 @@
 To get started with **psfcraft**, you can install it using `pip`:
 
 ```bash
-pip install psfcraft
+pip install --upgrade .
 ````
 
 ## Collaborate with your team

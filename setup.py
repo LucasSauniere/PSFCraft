@@ -11,7 +11,8 @@ setup(
         'numpy', 
         'pandas', 
         'poppy',
-        'tqdm'
+        'tqdm',
+        'h5py'
     ], 
     url = 'https://gitlab.in2p3.fr/sauniere/psfcraft',
     license = 'MIT',

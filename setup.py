@@ -10,7 +10,7 @@ setup(
     install_requires=[ 
         'numpy', 
         'pandas', 
-        'poppy',
+        'poppy @ git+https://github.com/jzoubian/poppy.git@pytorch',
         'tqdm',
         'h5py'
     ], 

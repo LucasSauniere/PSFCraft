@@ -760,8 +760,7 @@ def imshow_comparison(X, *kwargs, titles=[], n=6, random=False):
             list_indexes = [np.random.randint(0,X.shape[0]-1) for i in range(n)]
             im = ax.imshow(list_kwargs[row][list_indexes[col]] if random else list_kwargs[row][col],cmap = 'jet')
             ax.set_ylabel(titles[row] if col==0 else '')
-            plt.colorbar(im,ax=ax,fraction=0.046, pad=0.04
-                         )
+            plt.colorbar(im,ax=ax,fraction=0.046, pad=0.04)
             # ax.set_title(f'PSF {list_indexes[col]}' if random else f'PSF {col}')
     plt.suptitle('Image samples from dataset(s)')
     plt.show()

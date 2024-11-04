@@ -14,7 +14,9 @@ from multiprocessing import Pool, cpu_count
 
 import os
 # Environment variable pointing where the datasets and models are stored.
-global_path = "/datadec/cppm/sauniere/"
+# global_path = "/datadec/cppm/sauniere/"
+global_path = os.environ.get('GLOBAL_PATH')
+# global_path = "/renoir/sauniere/Desktop/Thesis/Modules/psfcraft/data"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
@@ -34,15 +36,19 @@ import h5py
 # Optical aberrations names given following the Noll indexation
 Optical_aberration_names = [ name.title() for name in [
     'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
-    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism',
-    'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 'horizontal secondary coma',
-    'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
-    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
-    'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
-    'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
-    'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
-    'quaternary spherical'
-]]
+    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism','oblique secondary astigmatism', 
+    'vertical quadrafoil', 'oblique quadrafoil', 
+
+    'horizontal secondary coma','vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 
+    'horizontal pentafoil','vertical pentafoil',
+
+    # 'secondary spherical',
+    # 'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
+    # 'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
+    # 'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
+    # 'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
+    # 'quaternary spherical'
+]]+30*[""]
 Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
                          ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
                          ('Astigmatism','Astig.'),('Coma','Coma'),
@@ -360,6 +366,12 @@ class PSF_Generator:
             with h5py.File(self.filepath, 'w') as hf:
                 # Creating metadata group
                 metadata_group = hf.create_group("METADATA")
+
+                # Instrument parameters
+                for key,unit in zip(['optics_name', 'optics_version', 'optics_primary_radius', 'optics_secondary_radius'],2*['str']+2*['m']):
+                    metadata_group.create_dataset(key, data=getattr(self, key))
+                    metadata_group[key].attrs['unit'] = unit
+    
                 metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
 
                 metadata_group.create_dataset('size_psf', data=self.size_psf)
@@ -522,27 +534,6 @@ class PSF_Reader:
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
 
-        # # Replaced with load_metadata method 
-        # file = h5py.File(self.filepath, 'r')
-
-        # self.size_psf = file['METADATA']['size_psf'][()]
-        # self.min_J = 1
-        # self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
-        # self.n_psfs = file['METADATA']['n_psfs'][()]
-        # self.max_J = file['METADATA']['max_J'][()]
-        # self.wfe_budget = file['METADATA']['wfe_budget'][()]
-        # self.chromatism = file['METADATA']['chromatism'][()]
-
-        # if self.chromatism == 'poly':
-        #     self.sampling_wl = file['METADATA']['sampling_wl'][()]
-        # else:
-        #     self.source = file['METADATA']['wavelength'][()]
-
-        # self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
-
-        # if file.__bool__():
-        #     file.close()
-
         self.load_metadata()
 
     def load_metadata(self):
@@ -572,9 +563,11 @@ class PSF_Reader:
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
         if self.oversampled : 
-            psfs,weights = file['DATA']['all_psfs_oversamp'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
         else : 
-            psfs,weights = file['DATA']['all_psfs'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+        psfs = psfs_dataset[::step]
+        weights = weights_dataset[::step]
 
         if file.__bool__():
             file.close()
@@ -583,6 +576,8 @@ class PSF_Reader:
     def normalization(self, X, X_noisy, Y, Y_abs, norm_psf='min_max', norm_weights='max'):
         """
         Normalize the data with different methods and return normalized PSFs and weights.
+        By default it is min-max normalization for psfs and max for weights.
+        The normalization is saved in a dictionary for later use.
 
         Parameters
         ----------
@@ -643,6 +638,7 @@ class PSF_Reader:
         weights = weights[:, 1:]  # We remove the first column which is the piston
 
         if noise is not None:
+            print(f"Adding noise with SNR = {noise} dB to the PSFs.")
             psfs_noisy = self.noisy_data(psfs, SNR=noise)
         else:
             psfs_noisy = np.zeros(psfs.shape)

@@ -6,13 +6,15 @@ from psfcraft.utils import PSF_Generator
 # os.environ['OMP_NUM_THREADS'] = '1'
 
 OPTICS_NAME_DEFAULT = 'NewtonianTelescope'
-OPTICS_VERSION_DEFAULT = '1_5'
+OPTICS_VERSION_DEFAULT = '1_9'
 OPTICS_PRIMARY_RADIUS = 0.5
 OPTICS_SECONDARY_RADIUS = 0.1
 
 SIZE_PSF = 32
 N_PSFS = int(1e4)
-WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36, 18,18,18,18,18, 9,9,9,9,9,9, 5,5,5,5,5,5,5]
+WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36, 
+            #   18,18,18,18,18, 9,9,9,9,9,9, 5,5,5,5,5,5,5
+            ]
 
 SOURCE_DEFAULT = 2e-7
 CHROMATISM = 'mono'

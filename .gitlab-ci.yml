@@ -5,7 +5,17 @@ before_script:
   - pip install --upgrade pip
   - pip install -r requirements.txt
 
-test:
+install-pip:
+  stage: test
+  script:
+  - pip install -e .
+
+install-setup:
+  stage: test
+  script:
+  - python setup.py install
+
+build-doc:
   stage: test
   script:
   - make test

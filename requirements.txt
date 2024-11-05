@@ -1,9 +1,5 @@
-numpy
-pandas
-poppy==git+https://github.com/jzoubian/poppy.git@pytorch
 mkdocs
 mkdocs-material
 mkdocstrings
 mkdocs-jupyter
 mkdocstrings-python
-h5py

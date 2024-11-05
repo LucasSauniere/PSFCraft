@@ -1,7 +1,8 @@
-image: python:3.9-buster
+image: python:3.10-buster
 
 before_script:
   - apt-get update -y
+  - pip install --upgrade pip
   - pip install -r requirements.txt
 
 test:

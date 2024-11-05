@@ -320,59 +320,70 @@ class PSF_Generator:
         Returns the PSF with all maximum coefficients.
         """
         return self.simulate_single_psf(wfe_budget=self.wfe_budget,
-                                 source=self.source,
+                                source=self.source,
                                 sampling_wl=self.sampling_wl)[1:]
 
+    def generate_psf(self):
+        """
+        Generates the PSFs and stores them in memory.
+        """
+        print("\nStarting PSF computation...")
+        all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
+        all_psfs_oversamp = np.zeros([self.N_psfs, int(4 * self.size_psf), int(4 * self.size_psf)])
+        all_weights = np.zeros([self.N_psfs, self.N_orders])
+
+        items = [(self.obj, generate_coefficients(self.wfe_budget, sec_factor=1.0), self.source, self.sampling_wl)
+                for _ in range(self.N_psfs)]
+
+        # Parallel computation of PSFs
+        with Pool(cpu_count() - 1) as pool:
+            results = list(tqdm(pool.imap(psf_computation_parallel, items), total=self.N_psfs))
+
+            for i, result in enumerate(results):
+                all_weights[i], all_psfs_oversamp[i], all_psfs[i] = result
+
+        # Generate PSF without aberration for reference
+        self.psf_wo_aberration = psf_computation(self.obj, [0], self.source, self.sampling_wl)[1].astype(np.float32)
+
+        # Store results in instance variables
+        self.all_psfs = all_psfs
+        self.all_psfs_oversamp = all_psfs_oversamp
+        self.all_weights = all_weights
+
+        print("PSF computation completed.")
+
     def write_database_hdf5(self):
+        """
+        Writes the generated PSFs to an HDF5 file.
+        """
         self.file_extension = ".hdf5"
         self.filename_builder(self.file_extension)
 
-        print("\nComputation started !")
-        print('Path data : ',self.path)
-        print('Filename data : ',self.filename_psfs)
+        print("\nSaving PSFs to HDF5 file...")
+        print('Path data:', self.path)
+        print('Filename data:', self.filename_psfs)
 
-        # Check if the directory exists, if not, create it
+        # Check if directory exists, and create it if not
         if not os.path.exists(self.path):
             os.makedirs(self.path)
             print(f"Directory {self.path} created.")
 
-        if not(self.existing_file()):
+        # Check for existing file and handle it
+        if not self.existing_file():
+            self.filepath = os.path.join(self.path, self.filename_psfs)
 
-            all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_psfs_oversamp = np.zeros([self.N_psfs, int(4*self.size_psf), int(4*self.size_psf)])
-            all_weights = np.zeros([self.N_psfs,self.N_orders])
-
-            # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.obj,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.sampling_wl) for _ in range(self.N_psfs)]
-
-            with Pool(cpu_count()-1) as pool :
-                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
-
-                for i,result in enumerate(results):
-                    all_weights[i] , all_psfs_oversamp[i], all_psfs[i] = result
-
-            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
-
-            self.spectral_types = None # To implement
-
-            psf_wo_aberration = psf_computation(self.obj,[0], self.source,self.sampling_wl )[1] # second argument is the psf and first one is the weights
-            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
-            
-            # print('type psf no aberration : ',type(psf_wo_aberration))
-            # Need to save this psf_wo_aberration in the hdf file
-            print("\nComputation finished !")
-            print("Saving the PSFs in ",self.filepath)
-
+            # Open HDF5 file and write metadata and PSF data
             with h5py.File(self.filepath, 'w') as hf:
-                # Creating metadata group
+                # Create metadata group
                 metadata_group = hf.create_group("METADATA")
-
+                
                 # Instrument parameters
-                for key,unit in zip(['optics_name', 'optics_version', 'optics_primary_radius', 'optics_secondary_radius'],2*['str']+2*['m']):
+                for key, unit in zip(['optics_name', 'optics_version', 'optics_primary_radius', 'optics_secondary_radius'], 
+                                     2 * ['str'] + 2 * ['m']):
                     metadata_group.create_dataset(key, data=getattr(self, key))
                     metadata_group[key].attrs['unit'] = unit
-    
-                metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
+
+                metadata_group.create_dataset('PSF_wo_aberration', data=self.psf_wo_aberration)
 
                 metadata_group.create_dataset('size_psf', data=self.size_psf)
                 metadata_group['size_psf'].attrs['unit'] = 'pixels'
@@ -405,21 +416,21 @@ class PSF_Generator:
                     metadata_group.create_dataset('wavelength', data=self.source)
                     metadata_group['wavelength'].attrs['unit'] = 'nanometers'
 
-                # Creating data group
+                # Create data group
                 data_group = hf.create_group("DATA")
-                data_group.create_dataset('all_psfs_oversamp', data=all_psfs_oversamp)
-                data_group.create_dataset('all_psfs', data=all_psfs)
-                data_group.create_dataset('all_weights', data=all_weights)
+                data_group.create_dataset('all_psfs_oversamp', data=self.all_psfs_oversamp)
+                data_group.create_dataset('all_psfs', data=self.all_psfs)
+                data_group.create_dataset('all_weights', data=self.all_weights)
 
                 if self.chromatism == 'poly':
-                    # Creating unitary group
+                    # Create unitary group
                     unitary_group = hf.create_group("UNITARY")
                     unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
                     unitary_group.create_dataset('spectral_types', data=self.spectral_types)
 
-            print("\nDataset successfully saved !\n")
-        else : 
-            print("Can't write in the BDD, it already exists.")
+            print("Dataset successfully saved!\n")
+        else:
+            print("Cannot write to the database, as it already exists.")
             exit()
 
 # def single_noise_add(img,SNR):

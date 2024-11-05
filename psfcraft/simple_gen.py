@@ -39,4 +39,5 @@ if __name__=="__main__":
                 )
     
     psf_gen.optical_system_initiator()
+    psf_gen.generate_psf()
     psf_gen.write_database_hdf5()

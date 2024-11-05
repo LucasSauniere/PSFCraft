@@ -228,8 +228,11 @@ class PSF_Generator:
         self.optics_primary_radius = float(optics_primary_radius)
         self.optics_secondary_radius = float(optics_secondary_radius)
 
-        self.path = get_path_data(self.optics_name, self.optics_version)
-
+        try:
+            self.path = get_path_data(self.optics_name, self.optics_version)
+        except TypeError:
+            print("TypeError: can not set the path to generate the data. Please check the path in the environment variable $GLOBAL_PATH.")
+            exit()
         self.size_psf = int(size_psf)
         self.N_psfs = int(N_psfs)
         self.wfe_budget = wfe_budget # Should be given in nanometers

@@ -22,7 +22,7 @@
 
 ## Documentation
 
-The full documentation for **psfcraft** is available at [https://dispers.pages.in2p3.fr/psfcraft/](https://dispers.pages.in2p3.fr/psfcraft/.
+The full documentation for **psfcraft** is available at [https://dispers.pages.in2p3.fr/psfcraft/](https://dispers.pages.in2p3.fr/psfcraft/).
 
 ## Installation
 

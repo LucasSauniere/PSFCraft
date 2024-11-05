@@ -1,4 +1,5 @@
 ############################### GLOBAL IMPORTS ###############################
+import time
 
 import numpy as np 
 from matplotlib import pyplot as plt ; import matplotlib as mpl
@@ -254,8 +255,8 @@ class PSF_Generator:
         # func_obj = importlib.import_module('psfcraft_core'+self.optics_name)
         func_obj = getattr(psfcraft_core, self.optics_name)
         self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
-                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
-                 wfe_coefficients=[0.])
+                primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+                wfe_coefficients=[0.])
 
     def filename_builder(self,extension):
         """
@@ -323,34 +324,47 @@ class PSF_Generator:
                                 source=self.source,
                                 sampling_wl=self.sampling_wl)[1:]
 
-    def generate_psf(self):
+    def generate_psf(self, use_timer=False, use_multiprocessing=True):
         """
-        Generates the PSFs and stores them in memory.
+        Generates PSF data for all configurations.
+
+        Parameters
+        ----------
+        use_timer : bool, optional
+            If True, enable timing to benchmark the PSF generation. Default is False.
+        use_multiprocessing : bool, optional
+            If True, use multi-processing for parallel computation. Default is True.
         """
-        print("\nStarting PSF computation...")
+        # Set up arrays to hold PSF data
         all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
         all_psfs_oversamp = np.zeros([self.N_psfs, int(4 * self.size_psf), int(4 * self.size_psf)])
         all_weights = np.zeros([self.N_psfs, self.N_orders])
 
+        # Generate list of configurations for each PSF computation
         items = [(self.obj, generate_coefficients(self.wfe_budget, sec_factor=1.0), self.source, self.sampling_wl)
                 for _ in range(self.N_psfs)]
 
-        # Parallel computation of PSFs
-        with Pool(cpu_count() - 1) as pool:
-            results = list(tqdm(pool.imap(psf_computation_parallel, items), total=self.N_psfs))
+        # Start timing if requested
+        if use_timer:
+            start_time = time.time()
 
-            for i, result in enumerate(results):
-                all_weights[i], all_psfs_oversamp[i], all_psfs[i] = result
+        if use_multiprocessing:
+            with Pool(cpu_count() - 1) as pool:
+                results = list(tqdm(pool.imap(psf_computation_parallel, items), total=self.N_psfs))
+        else:
+            results = [psf_computation_parallel(item) for item in tqdm(items, total=self.N_psfs)]
 
-        # Generate PSF without aberration for reference
-        self.psf_wo_aberration = psf_computation(self.obj, [0], self.source, self.sampling_wl)[1].astype(np.float32)
+        for i, result in enumerate(results):
+            all_weights[i], all_psfs_oversamp[i], all_psfs[i] = result
 
-        # Store results in instance variables
+        if use_timer:
+            elapsed_time = time.time() - start_time
+            print(f"PSF generation completed in {elapsed_time:.2f} seconds.")
+
+        # Store computed data for writing to HDF5
         self.all_psfs = all_psfs
         self.all_psfs_oversamp = all_psfs_oversamp
         self.all_weights = all_weights
-
-        print("PSF computation completed.")
 
     def write_database_hdf5(self):
         """

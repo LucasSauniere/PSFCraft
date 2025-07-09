@@ -14,8 +14,18 @@ from multiprocessing import Pool, cpu_count
 
 import os
 # Environment variable pointing where the datasets and models are stored.
-# global_path = "/datadec/cppm/sauniere/"
-global_path = os.environ.get('GLOBAL_PATH')
+
+import subprocess
+try:
+    subprocess.check_output('nvidia-smi')
+    on_gpu = True
+    global_path = os.environ.get('GLOBAL_PATH')
+except Exception: # this command not being found can raise quite a few different errors depending on the configuration
+    on_gpu = False
+    print('No Nvidia GPU in system!')
+    print('Setting global_path to local path.')
+    global_path = "/datadec/cppm/sauniere/"
+
 # global_path = "/renoir/sauniere/Desktop/Thesis/Modules/psfcraft/data"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
@@ -117,10 +127,10 @@ def psf_computation(object, wfe_budget, source, sampling_wl):
     object.wfe_coefficients = wfe_budget
     if sampling_wl is not None: 
         # Then polychromatic case
-        psfs = [psf_sup,psf_sub] = object.calc_psf(source=source)
+        psfs = [psf_sup,psf_sub] = object.calc_psf(source=source,oversample=object.detector_oversample)
         pass
     else : 
-        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
+        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source,oversample=object.detector_oversample)
     
     return wfe_budget,psf_sup.data,psf_sub.data
 
@@ -203,6 +213,8 @@ class PSF_Generator:
     FILTER_DEFAULT = None
     SAMPLING_WL_DEFAULT = None
 
+    DETECTOR_OVERSAMPLING = 4 # Oversampling factor for the PSFs, default is 4
+    FOV_ARCSEC = None  # Add this parameter
 
     def __init__(self, 
                 optics_name = OPTICS_NAME_DEFAULT,
@@ -218,8 +230,10 @@ class PSF_Generator:
                 chromatism = CHROMATISM,
 
                 filter = FILTER_DEFAULT, 
-                sampling_wl = SAMPLING_WL_DEFAULT 
+                sampling_wl = SAMPLING_WL_DEFAULT ,
                 
+                detector_oversampling = DETECTOR_OVERSAMPLING, # Oversampling factor for the PSFs, default is 6
+                fov_arcsec = FOV_ARCSEC,
                 ):
 
 
@@ -239,6 +253,9 @@ class PSF_Generator:
         self.filter = filter
         self.sampling_wl = sampling_wl # Should be given in nanometers
 
+        self.detector_oversampling = detector_oversampling
+        self.fov_arcsec = fov_arcsec 
+
         self.chromatism = chromatism
         if self.chromatism == 'poly':
             self.sampling_wl = sampling_wl
@@ -248,21 +265,37 @@ class PSF_Generator:
         self.obj = None
         self.optical_system_initiator()
 
+
+    def get_custom_fov(self):
+        """Pickle-safe method to return custom FOV"""
+        return self.fov_arcsec if self.fov_arcsec is not None else self.obj._get_default_fov()
+
     def optical_system_initiator(self):
         # import importlib
         from psfcraft import psfcraft_core
         # func_obj = importlib.import_module('psfcraft_core'+self.optics_name)
         func_obj = getattr(psfcraft_core, self.optics_name)
         self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
-                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
-                 wfe_coefficients=[0.])
+                primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+                wfe_coefficients=[0.],
+                detector_oversample=self.detector_oversampling
+        )
+        
+        # Use the class method instead of lambda
+        if self.fov_arcsec is not None:
+            self.obj._get_default_fov = self.get_custom_fov
+
+        # # Replace lambda with a regular method
+        # if self.fov_arcsec is not None:
+        #     def get_custom_fov():
+        #         return self.fov_arcsec
+        #     self.obj._get_default_fov = get_custom_fov
 
     def filename_builder(self,extension):
         """
         Builds the filename of the PSFs, containing all the parameters AND the extension.
         Should be called inside each method that writes a file.
         """
-        # print(self.chromatism)
         # Name of the file containing the PSFs
         filename_psfs = None
         filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
@@ -339,7 +372,7 @@ class PSF_Generator:
         if not(self.existing_file()):
 
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_psfs_oversamp = np.zeros([self.N_psfs, int(4*self.size_psf), int(4*self.size_psf)])
+            all_psfs_oversamp = np.zeros([self.N_psfs, int(self.detector_oversampling*self.size_psf), int(self.detector_oversampling*self.size_psf)])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
 
             # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]

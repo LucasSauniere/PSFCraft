@@ -8,9 +8,15 @@ setup(
     author_email='sauniere@cppm.in2p3.fr', 
     packages=['psfcraft'], 
     install_requires=[ 
-        'numpy', 
-        'pandas', 
+        'numpy',
+        'pandas',
         'poppy',
+        'mkdocs',
+        'mkdocs-material',
+        'mkdocstrings',
+        'mkdocs-jupyter',
+        'mkdocstrings-python',
+        'h5py',
         'tqdm'
     ], 
     url = 'https://gitlab.in2p3.fr/sauniere/psfcraft',

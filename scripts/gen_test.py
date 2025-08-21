@@ -4,11 +4,6 @@ import numpy as np
 
 from psfcraft.utils import PSF_Generator, build_wfe_budget
 from psfcraft.constants import DIAMETER_PRIMARY_MIRROR, DIAMETER_SECONDARY_MIRROR, DETECTOR_PIXEL_SCALE, STELLAR_TEMPERATURES_MEAN
-import warnings
-warnings.filterwarnings('ignore', category=UserWarning, module='pysynphot')
-warnings.filterwarnings('ignore', message='.*pkg_resources is deprecated.*')
-
-import pysynphot as S
 
 optics_name = 'NewtonianTelescope'
 optics_version = '2'
@@ -53,3 +48,5 @@ if __name__=="__main__":
                     
         psf_gen.optical_system_initiator()
         psf_gen.write_database_hdf5()
+
+        # break

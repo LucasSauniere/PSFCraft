@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PSFCraft WebUI</title>
+<style>
+  /* ── Reset & base ─────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f1117; --panel: #1a1d27; --border: #2e3147;
+    --accent: #5b8dee; --accent2: #e05b8d; --text: #e0e4f0;
+    --muted: #7a80a0; --slider-h: 4px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif;
+         font-size: 14px; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Top bar ──────────────────────────────────────────────────── */
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  header h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: .04em; }
+  header h1 span { color: var(--accent); }
+  .mode-tabs { display: flex; gap: 6px; }
+  .mode-tabs button { padding: 5px 14px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 13px; transition: all .15s; }
+  .mode-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #toggle-panel { display: none; background: transparent; border: 1px solid var(--border);
+    color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+
+  /* ── Layout ───────────────────────────────────────────────────── */
+  .app { display: flex; flex: 1; overflow: hidden; }
+  #sidebar { width: 280px; min-width: 240px; background: var(--panel); border-right: 1px solid var(--border);
+             overflow-y: auto; display: flex; flex-direction: column; flex-shrink: 0; }
+  #viz-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ── Controls ─────────────────────────────────────────────────── */
+  .section { border-bottom: 1px solid var(--border); padding: 14px 16px; }
+  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin-bottom: 12px; }
+  .ctrl-row { display: flex; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .ctrl-row label { width: 90px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .ctrl-row .val { width: 42px; text-align: right; font-size: 12px; color: var(--accent); flex-shrink: 0; }
+  input[type=range] { flex: 1; -webkit-appearance: none; appearance: none;
+    height: var(--slider-h); background: var(--border); border-radius: 2px; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); cursor: pointer; }
+  select { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 4px 6px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+  .toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .toggle-btn { padding: 4px 10px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); border-radius: 4px; cursor: pointer; font-size: 12px; transition: all .15s; }
+  .toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* aberration side indicator (left/right in split mode) */
+  .side-label { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 3px; }
+  .side-L { background: #1e3a6e; color: var(--accent); }
+  .side-R { background: #6e1e3a; color: var(--accent2); }
+
+  /* ── Canvas area ──────────────────────────────────────────────── */
+  #canvases { flex: 1; display: flex; align-items: stretch; justify-content: center;
+              padding: 12px; gap: 12px; overflow: hidden; }
+  .psf-panel { flex: 1; display: flex; flex-direction: column; align-items: center; max-width: 540px; }
+  .psf-panel .panel-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .04em; }
+  canvas { display: block; border-radius: 6px; border: 1px solid var(--border);
+           image-rendering: pixelated; cursor: crosshair; }
+  #decomp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+                 padding: 12px; overflow-y: auto; flex: 1; }
+  .decomp-cell { display: flex; flex-direction: column; align-items: center; }
+  .decomp-cell span { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .decomp-cell canvas { width: 100%; aspect-ratio: 1; }
+
+  /* ── Status bar ───────────────────────────────────────────────── */
+  #statusbar { height: 26px; display: flex; align-items: center; padding: 0 14px;
+    background: var(--panel); border-top: 1px solid var(--border); gap: 16px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  #statusbar .stat { display: flex; align-items: center; gap: 5px; }
+  #statusbar .stat span { color: var(--text); }
+
+  /* ── Colorbar ─────────────────────────────────────────────────── */
+  .cbar-wrap { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .cbar-wrap canvas { width: 160px; height: 12px; border-radius: 2px; }
+
+  /* ── Mobile ───────────────────────────────────────────────────── */
+  @media (max-width: 640px) {
+    #toggle-panel { display: block; }
+    #sidebar { position: fixed; top: 0; left: 0; height: 100%; z-index: 100;
+               transform: translateX(-100%); transition: transform .25s; width: 260px; }
+    #sidebar.open { transform: translateX(0); box-shadow: 4px 0 20px #0009; }
+    .mode-tabs button { padding: 4px 9px; font-size: 12px; }
+    #decomp-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PSF<span>Craft</span> &nbsp;WebUI</h1>
+  <div class="mode-tabs">
+    <button class="active" data-mode="single">Single</button>
+    <button data-mode="split">Split</button>
+    <button data-mode="decomp">Decomp</button>
+  </div>
+  <button id="toggle-panel">☰ Controls</button>
+</header>
+
+<div class="app">
+  <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+  <aside id="sidebar">
+
+    <!-- Optical system -->
+    <div class="section">
+      <h2>Optical system</h2>
+      <div class="ctrl-row">
+        <label>Aperture</label>
+        <select id="sel-aperture">
+          <option value="newtonian">Newtonian (3 spiders)</option>
+          <option value="newtonian4">Newtonian (4 spiders)</option>
+          <option value="circular">Circular (no spider)</option>
+          <option value="annular">Annular</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <label>Obscuration</label>
+        <input type="range" id="sl-obscuration" min="0" max="0.5" step="0.01" value="0.2"/>
+        <span class="val" id="v-obscuration">0.20</span>
+      </div>
+      <div class="ctrl-row">
+        <label>Wavelength</label>
+        <input type="range" id="sl-wavelength" min="0.3" max="1.1" step="0.01" value="0.55"/>
+        <span class="val" id="v-wavelength">0.55 µm</span>
+      </div>
+    </div>
+
+    <!-- Aberrations (single / left) -->
+    <div class="section" id="sec-aber-L">
+      <h2>Aberrations &nbsp;<span class="side-label side-L" id="side-label-L" style="display:none">LEFT</span></h2>
+      <div class="ctrl-row"><label>Defocus</label>
+        <input type="range" id="sl-z4" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z4">0.00</span></div>
+      <div class="ctrl-row"><label>Astig 0°</label>
+        <input type="range" id="sl-z5" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z5">0.00</span></div>
+      <div class="ctrl-row"><label>Astig 45°</label>
+        <input type="range" id="sl-z6" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z6">0.00</span></div>
+      <div class="ctrl-row"><label>Coma X</label>
+        <input type="range" id="sl-z7" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z7">0.00</span></div>
+      <div class="ctrl-row"><label>Coma Y</label>
+        <input type="range" id="sl-z8" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z8">0.00</span></div>
+      <div class="ctrl-row"><label>Spherical</label>
+        <input type="range" id="sl-z11" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z11">0.00</span></div>
+      <div class="ctrl-row"><label>Trefoil</label>
+        <input type="range" id="sl-z9" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z9">0.00</span></div>
+      <div class="ctrl-row"><label>RMS WFE</label>
+        <span style="flex:1"></span>
+        <span class="val" id="v-rms">0.00 λ</span></div>
+      <button class="toggle-btn" id="btn-reset-L" style="margin-top:4px;width:100%">Reset aberrations</button>
+    </div>
+
+    <!-- Aberrations right (split mode only) -->
+    <div class="section" id="sec-aber-R" style="display:none">
+      <h2>Aberrations &nbsp;<span class="side-label side-R">RIGHT</span></h2>
+      <div class="ctrl-row"><label>Defocus</label>
+        <input type="range" id="sl-z4R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z4R">0.00</span></div>
+      <div class="ctrl-row"><label>Astig 0°</label>
+        <input type="range" id="sl-z5R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z5R">0.00</span></div>
+      <div class="ctrl-row"><label>Astig 45°</label>
+        <input type="range" id="sl-z6R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z6R">0.00</span></div>
+      <div class="ctrl-row"><label>Coma X</label>
+        <input type="range" id="sl-z7R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z7R">0.00</span></div>
+      <div class="ctrl-row"><label>Coma Y</label>
+        <input type="range" id="sl-z8R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z8R">0.00</span></div>
+      <div class="ctrl-row"><label>Spherical</label>
+        <input type="range" id="sl-z11R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z11R">0.00</span></div>
+      <div class="ctrl-row"><label>Trefoil</label>
+        <input type="range" id="sl-z9R" min="-1" max="1" step="0.01" value="0"/>
+        <span class="val" id="v-z9R">0.00</span></div>
+      <button class="toggle-btn" id="btn-reset-R" style="margin-top:4px;width:100%">Reset aberrations</button>
+    </div>
+
+    <!-- Display options -->
+    <div class="section">
+      <h2>Display</h2>
+      <div class="ctrl-row"><label>Scale</label>
+        <div class="toggle-row">
+          <button class="toggle-btn active" id="btn-log">Log</button>
+          <button class="toggle-btn" id="btn-lin">Linear</button>
+        </div>
+      </div>
+      <div class="ctrl-row"><label>Colormap</label>
+        <select id="sel-cmap">
+          <option value="inferno">Inferno</option>
+          <option value="viridis">Viridis</option>
+          <option value="hot">Hot</option>
+          <option value="gray">Gray</option>
+          <option value="coolwarm">Coolwarm</option>
+        </select>
+      </div>
+      <div class="ctrl-row"><label>Grid size</label>
+        <select id="sel-npix">
+          <option value="128">128 px</option>
+          <option value="256" selected>256 px</option>
+          <option value="512">512 px</option>
+        </select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── VIZ AREA ────────────────────────────────────────────── -->
+  <main id="viz-area">
+    <!-- single / split canvases -->
+    <div id="canvases">
+      <div class="psf-panel" id="panel-L">
+        <div class="panel-title" id="title-L">PSF</div>
+        <canvas id="canvas-L"></canvas>
+        <div class="cbar-wrap">
+          <span id="cbar-min-L">0</span>
+          <canvas id="cbar-L"></canvas>
+          <span id="cbar-max-L">1</span>
+        </div>
+      </div>
+      <div class="psf-panel" id="panel-R" style="display:none">
+        <div class="panel-title" id="title-R">PSF (right)</div>
+        <canvas id="canvas-R"></canvas>
+        <div class="cbar-wrap">
+          <span id="cbar-min-R">0</span>
+          <canvas id="cbar-R"></canvas>
+          <span id="cbar-max-R">1</span>
+        </div>
+      </div>
+    </div>
+    <!-- decomp grid (hidden by default) -->
+    <div id="decomp-grid" style="display:none"></div>
+  </main>
+</div>
+
+<footer id="statusbar">
+  <div class="stat">⏱ <span id="st-time">— ms</span></div>
+  <div class="stat">Grid <span id="st-grid">256</span></div>
+  <div class="stat">Peak SNR <span id="st-peak">—</span></div>
+  <div class="stat">FWHM <span id="st-fwhm">— px</span></div>
+</footer>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PSF COMPUTE ENGINE  (pure JS, no external deps)
+
+     Pipeline (mirrors PSFCraft / poppy Fraunhofer path):
+     1. Build NxN pupil amplitude mask P(x,y)  (geometry + transmission)
+     2. Build NxN wavefront error W(x,y) from Zernike polynomials
+     3. Complex pupil  U = P * exp(2πi W/λ)
+     4. FFT-shift + 2-D DFT  →  amplitude PSF
+     5. |amplitude|²  →  intensity PSF
+     6. Normalise, apply log/linear scale, map to colormap, draw to canvas
+═══════════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+// ────────────────────────────────────────────────────────────────
+// 1. TINY 2-D FFT  (radix-2 Cooley-Tukey, in-place on flat array)
+// ────────────────────────────────────────────────────────────────
+function fft1d(re, im, invert) {
+  const n = re.length;
+  // bit-reversal permutation
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { [re[i],re[j]] = [re[j],re[i]]; [im[i],im[j]] = [im[j],im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = 2 * Math.PI / len * (invert ? -1 : 1);
+    const wRe = Math.cos(ang), wIm = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let curRe = 1, curIm = 0;
+      for (let j = 0; j < len >> 1; j++) {
+        const uRe = re[i+j], uIm = im[i+j];
+        const vRe = re[i+j+len/2]*curRe - im[i+j+len/2]*curIm;
+        const vIm = re[i+j+len/2]*curIm + im[i+j+len/2]*curRe;
+        re[i+j] = uRe+vRe; im[i+j] = uIm+vIm;
+        re[i+j+len/2] = uRe-vRe; im[i+j+len/2] = uIm-vIm;
+        const tmp = curRe*wRe - curIm*wIm;
+        curIm = curRe*wIm + curIm*wRe; curRe = tmp;
+      }
+    }
+  }
+  if (invert) { for (let i=0;i<n;i++){re[i]/=n;im[i]/=n;} }
+}
+
+/** 2-D FFT on N×N real+imag flat arrays (row-major) */
+function fft2d(re, im, n) {
+  const row = new Float64Array(n), rowI = new Float64Array(n);
+  // rows
+  for (let r=0;r<n;r++) {
+    for(let c=0;c<n;c++){row[c]=re[r*n+c];rowI[c]=im[r*n+c];}
+    fft1d(row,rowI,false);
+    for(let c=0;c<n;c++){re[r*n+c]=row[c];im[r*n+c]=rowI[c];}
+  }
+  // cols
+  const col = new Float64Array(n), colI = new Float64Array(n);
+  for (let c=0;c<n;c++) {
+    for(let r=0;r<n;r++){col[r]=re[r*n+c];colI[r]=im[r*n+c];}
+    fft1d(col,colI,false);
+    for(let r=0;r<n;r++){re[r*n+c]=col[r];im[r*n+c]=colI[r];}
+  }
+}
+
+/** FFT-shift (swap quadrants) in-place */
+function fftShift(arr, n) {
+  const h = n>>1;
+  for (let r=0;r<h;r++) for(let c=0;c<h;c++) {
+    let a=r*n+c, b=(r+h)*n+(c+h);
+    [arr[a],arr[b]]=[arr[b],arr[a]];
+    a=r*n+(c+h); b=(r+h)*n+c;
+    [arr[a],arr[b]]=[arr[b],arr[a]];
+  }
+}
+
+// ────────────────────────────────────────────────────────────────
+// 2. PUPIL MASK  (Newtonian aperture with configurable spider)
+// ────────────────────────────────────────────────────────────────
+/**
+ * Returns Float32Array[N*N] transmission mask (0 or 1)
+ *  aperture: 'newtonian' | 'newtonian4' | 'circular' | 'annular'
+ *  obscuration: secondary/primary radius ratio (0..0.5)
+ */
+function buildPupil(N, aperture, obscuration) {
+  const mask = new Float32Array(N * N);
+  const cx = N/2, cy = N/2, R = N/2 - 1;
+  const Rsec = R * obscuration;
+
+  // spider thickness in pixels
+  const spiderW = Math.max(1, R * 0.025);
+
+  for (let r=0; r<N; r++) for (let c=0; c<N; c++) {
+    const dx = c - cx, dy = r - cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    // primary aperture
+    let t = (dist <= R) ? 1 : 0;
+
+    // secondary obscuration
+    if (aperture !== 'circular') {
+      if (dist <= Rsec) t = 0;
+    }
+
+    // spiders
+    if (t === 1) {
+      if (aperture === 'newtonian') {
+        // 3 spiders at 0°, 120°, 240° — each is a thin rectangle
+        const angles = [0, 120, 240];
+        for (const ang of angles) {
+          const rad = ang * Math.PI / 180;
+          // distance from point to line through origin at angle ang
+          const d = Math.abs(-dy * Math.cos(rad) + dx * Math.sin(rad));
+          if (d < spiderW/2 && dist > Rsec) { t = 0; break; }
+        }
+      } else if (aperture === 'newtonian4') {
+        // 4 spiders at 0°, 90°, 180°, 270°
+        const angles = [0, 90, 180, 270];
+        for (const ang of angles) {
+          const rad = ang * Math.PI / 180;
+          const d = Math.abs(-dy * Math.cos(rad) + dx * Math.sin(rad));
+          if (d < spiderW/2 && dist > Rsec) { t = 0; break; }
+        }
+      } else if (aperture === 'annular') {
+        if (dist <= R * 0.4) t = 0;
+      }
+    }
+    mask[r*N+c] = t;
+  }
+  return mask;
+}
+
+// ────────────────────────────────────────────────────────────────
+// 3. ZERNIKE POLYNOMIALS  (OSA/ANSI indexing, normalised)
+//    We implement Z4..Z11 which cover the sliders
+// ────────────────────────────────────────────────────────────────
+/**
+ * Returns the Zernike polynomial value at normalised coords (rho, theta)
+ * using OSA/ANSI index j (1-based matching poppy convention).
+ *
+ *  j=4  Defocus            Z(2,0)  = sqrt(3)(2ρ²-1)
+ *  j=5  Astigmatism 0°     Z(2,-2) = sqrt(6) ρ² cos2θ
+ *  j=6  Astigmatism 45°    Z(2,+2) = sqrt(6) ρ² sin2θ
+ *  j=7  Coma X             Z(3,-1) = sqrt(8)(3ρ³-2ρ)cosθ
+ *  j=8  Coma Y             Z(3,+1) = sqrt(8)(3ρ³-2ρ)sinθ
+ *  j=9  Trefoil            Z(3,-3) = sqrt(8) ρ³ cos3θ
+ *  j=11 Spherical          Z(4,0)  = sqrt(5)(6ρ⁴-6ρ²+1)
+ */
+function zernikeValue(j, rho, theta) {
+  const r2=rho*rho, r3=r2*rho, r4=r3*rho;
+  switch(j){
+    case 4:  return Math.sqrt(3)*(2*r2-1);
+    case 5:  return Math.sqrt(6)*r2*Math.cos(2*theta);
+    case 6:  return Math.sqrt(6)*r2*Math.sin(2*theta);
+    case 7:  return Math.sqrt(8)*(3*r3-2*rho)*Math.cos(theta);
+    case 8:  return Math.sqrt(8)*(3*r3-2*rho)*Math.sin(theta);
+    case 9:  return Math.sqrt(8)*r3*Math.cos(3*theta);
+    case 11: return Math.sqrt(5)*(6*r4-6*r2+1);
+    default: return 0;
+  }
+}
+
+/**
+ * Build the wavefront error map W(x,y) in units of wavelengths.
+ * coefficients: { j: value_in_lambda }
+ */
+function buildWFE(N, coefficients) {
+  const wfe = new Float64Array(N*N);
+  const cx = N/2, cy = N/2, R = N/2 - 1;
+  for (let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const dx=c-cx, dy=r-cy;
+    const rho = Math.sqrt(dx*dx+dy*dy)/R;
+    if (rho > 1) continue;
+    const theta = Math.atan2(dy, dx);
+    let w = 0;
+    for (const [j,a] of Object.entries(coefficients)){
+      if(a!==0) w += a * zernikeValue(Number(j), rho, theta);
+    }
+    wfe[r*N+c] = w;
+  }
+  return wfe;
+}
+
+// ────────────────────────────────────────────────────────────────
+// 4. PSF COMPUTATION
+// ────────────────────────────────────────────────────────────────
+/**
+ * Compute the PSF intensity for given parameters.
+ * Returns Float64Array[N*N] normalised to max=1.
+ */
+function computePSF(N, aperture, obscuration, coefficients) {
+  const pupil = buildPupil(N, aperture, obscuration);
+  const wfe   = buildWFE(N, coefficients);
+
+  // Complex pupil U = pupil * exp(2πi * W)
+  const re = new Float64Array(N*N);
+  const im = new Float64Array(N*N);
+  const TWO_PI = 2 * Math.PI;
+  for (let i=0;i<N*N;i++){
+    const phase = TWO_PI * wfe[i]; // W already in wavelength units
+    re[i] = pupil[i] * Math.cos(phase);
+    im[i] = pupil[i] * Math.sin(phase);
+  }
+
+  // FFT-shift before DFT (centre the pupil)
+  fftShift(re, N); fftShift(im, N);
+
+  // 2-D FFT
+  fft2d(re, im, N);
+
+  // FFT-shift after DFT (centre the PSF)
+  fftShift(re, N); fftShift(im, N);
+
+  // Intensity = |U|²
+  const psf = new Float64Array(N*N);
+  let mx = 0;
+  for (let i=0;i<N*N;i++){
+    psf[i] = re[i]*re[i] + im[i]*im[i];
+    if(psf[i]>mx) mx=psf[i];
+  }
+  if(mx>0) for(let i=0;i<N*N;i++) psf[i]/=mx;
+  return psf;
+}
+
+// ────────────────────────────────────────────────────────────────
+// 5. COLORMAPS
+// ────────────────────────────────────────────────────────────────
+const CMAPS = {
+  inferno: [
+    [0,0,4],[10,1,33],[41,5,87],[80,10,120],[120,15,130],
+    [163,30,110],[204,70,80],[237,120,50],[252,175,20],[252,255,164]
+  ],
+  viridis: [
+    [68,1,84],[72,40,120],[62,83,160],[49,118,189],[38,150,200],
+    [31,180,195],[53,201,158],[109,222,115],[180,240,75],[253,231,37]
+  ],
+  hot: [
+    [0,0,0],[50,0,0],[128,0,0],[200,0,0],[255,50,0],
+    [255,128,0],[255,200,0],[255,255,80],[255,255,180],[255,255,255]
+  ],
+  gray: [[0,0,0],[28,28,28],[57,57,57],[85,85,85],[113,113,113],[142,142,142],[170,170,170],[198,198,198],[227,227,227],[255,255,255]],
+  coolwarm: [
+    [59,76,192],[90,120,220],[130,160,240],[175,195,250],[220,220,220],
+    [250,195,175],[240,150,120],[220,100,80],[190,50,50],[180,4,38]
+  ]
+};
+
+function lerp(a, b, t) { return a + (b-a)*t; }
+
+function applyColormap(value, cmapName) {
+  // value: 0..1
+  const cm = CMAPS[cmapName] || CMAPS.inferno;
+  const idx = Math.min(value, 0.9999) * (cm.length-1);
+  const lo = Math.floor(idx), hi = Math.ceil(idx), t = idx - lo;
+  return [
+    Math.round(lerp(cm[lo][0], cm[hi][0], t)),
+    Math.round(lerp(cm[lo][1], cm[hi][1], t)),
+    Math.round(lerp(cm[lo][2], cm[hi][2], t))
+  ];
+}
+
+// ────────────────────────────────────────────────────────────────
+// 6. RENDERING  (canvas 2D)
+// ────────────────────────────────────────────────────────────────
+function renderPSF(canvas, psf, N, logScale, cmapName, cbarCanvas, minEl, maxEl) {
+  canvas.width = N; canvas.height = N;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(N, N);
+
+  let mn = Infinity, mx = 0;
+  const floor = 1e-8;
+  for (let i=0;i<N*N;i++){
+    const v = logScale ? Math.log10(Math.max(psf[i], floor)) : psf[i];
+    if(v<mn) mn=v; if(v>mx) mx=v;
+  }
+  const range = mx - mn || 1;
+
+  for (let i=0;i<N*N;i++){
+    const v = logScale ? Math.log10(Math.max(psf[i], floor)) : psf[i];
+    const norm = (v - mn) / range;
+    const [r,g,b] = applyColormap(norm, cmapName);
+    img.data[i*4]=r; img.data[i*4+1]=g; img.data[i*4+2]=b; img.data[i*4+3]=255;
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // colorbar
+  if (cbarCanvas) {
+    cbarCanvas.width = 160; cbarCanvas.height = 12;
+    const cctx = cbarCanvas.getContext('2d');
+    const cimg = cctx.createImageData(160, 12);
+    for (let x=0;x<160;x++){
+      const [r,g,b] = applyColormap(x/159, cmapName);
+      for(let y=0;y<12;y++){const idx=(y*160+x)*4;cimg.data[idx]=r;cimg.data[idx+1]=g;cimg.data[idx+2]=b;cimg.data[idx+3]=255;}
+    }
+    cctx.putImageData(cimg, 0, 0);
+    if(minEl) minEl.textContent = logScale ? mn.toFixed(1) : mn.toExponential(1);
+    if(maxEl) maxEl.textContent = logScale ? mx.toFixed(1) : '1';
+  }
+}
+
+// ────────────────────────────────────────────────────────────────
+// 7. METRICS
+// ────────────────────────────────────────────────────────────────
+function measureFWHM(psf, N) {
+  // Find peak
+  let px = 0, py = 0, mv = 0;
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    if(psf[r*N+c]>mv){mv=psf[r*N+c];px=c;py=r;}
+  }
+  const half = mv/2;
+  // horizontal slice through peak
+  let left=px, right=px;
+  while(left>0 && psf[py*N+left]>half) left--;
+  while(right<N-1 && psf[py*N+right]>half) right++;
+  return (right-left).toFixed(1);
+}
+
+function rmsWFE(coefficients) {
+  // For normalised Zernike, each coeff a_j contributes a_j² to variance
+  let s=0;
+  for(const v of Object.values(coefficients)) s+=v*v;
+  return Math.sqrt(s).toFixed(3);
+}
+
+// ────────────────────────────────────────────────────────────────
+// 8. APP STATE & UI WIRING
+// ────────────────────────────────────────────────────────────────
+const state = {
+  mode: 'single',
+  aperture: 'newtonian',
+  obscuration: 0.2,
+  wavelength: 0.55,
+  logScale: true,
+  cmap: 'inferno',
+  N: 256,
+  coeffL: {4:0,5:0,6:0,7:0,8:0,9:0,11:0},
+  coeffR: {4:0,5:0,6:0,7:0,8:0,9:0,11:0},
+};
+
+// memoization cache (key → psf array)
+const psfCache = new Map();
+function cacheKey(aperture, obscuration, coeffs, N) {
+  return `${aperture}|${obscuration}|${N}|${JSON.stringify(coeffs)}`;
+}
+function getCachedPSF(aperture, obscuration, coeffs, N) {
+  const key = cacheKey(aperture, obscuration, coeffs, N);
+  if (!psfCache.has(key)) {
+    if (psfCache.size > 40) {
+      // evict oldest
+      psfCache.delete(psfCache.keys().next().value);
+    }
+    psfCache.set(key, computePSF(N, aperture, obscuration, coeffs));
+  }
+  return psfCache.get(key);
+}
+
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; doRender(); });
+}
+
+function doRender() {
+  const t0 = performance.now();
+  const {mode, aperture, obscuration, logScale, cmap, N, coeffL, coeffR} = state;
+
+  if (mode === 'single') {
+    const psf = getCachedPSF(aperture, obscuration, coeffL, N);
+    renderPSF(
+      document.getElementById('canvas-L'), psf, N, logScale, cmap,
+      document.getElementById('cbar-L'),
+      document.getElementById('cbar-min-L'),
+      document.getElementById('cbar-max-L')
+    );
+    document.getElementById('st-fwhm').textContent = measureFWHM(psf, N) + ' px';
+    document.getElementById('st-peak').textContent = '1.00';
+  } else if (mode === 'split') {
+    const psfL = getCachedPSF(aperture, obscuration, coeffL, N);
+    const psfR = getCachedPSF(aperture, obscuration, coeffR, N);
+    renderPSF(document.getElementById('canvas-L'), psfL, N, logScale, cmap,
+      document.getElementById('cbar-L'), document.getElementById('cbar-min-L'), document.getElementById('cbar-max-L'));
+    renderPSF(document.getElementById('canvas-R'), psfR, N, logScale, cmap,
+      document.getElementById('cbar-R'), document.getElementById('cbar-min-R'), document.getElementById('cbar-max-R'));
+  } else if (mode === 'decomp') {
+    renderDecomp();
+  }
+
+  const dt = (performance.now() - t0).toFixed(1);
+  document.getElementById('st-time').textContent = dt + ' ms';
+  document.getElementById('st-grid').textContent = N;
+  document.getElementById('v-rms').textContent = rmsWFE(coeffL) + ' λ';
+}
+
+// ── Decomposition mode ──────────────────────────────────────────
+const DECOMP_TERMS = [
+  {j:4,  label:'Defocus'},
+  {j:5,  label:'Astig 0°'},
+  {j:6,  label:'Astig 45°'},
+  {j:7,  label:'Coma X'},
+  {j:8,  label:'Coma Y'},
+  {j:9,  label:'Trefoil'},
+  {j:11, label:'Spherical'},
+  {j:null, label:'Total PSF'},
+];
+
+function renderDecomp() {
+  const {aperture, obscuration, logScale, cmap, N, coeffL} = state;
+  const grid = document.getElementById('decomp-grid');
+  grid.innerHTML = '';
+  const DN = Math.min(N, 128); // smaller for the grid cells
+
+  for (const {j, label} of DECOMP_TERMS) {
+    let coeffs;
+    if (j === null) {
+      coeffs = {...coeffL};
+    } else {
+      coeffs = {4:0,5:0,6:0,7:0,8:0,9:0,11:0};
+      coeffs[j] = coeffL[j];
+    }
+    const psf = getCachedPSF(aperture, obscuration, coeffs, DN);
+    const cell = document.createElement('div');
+    cell.className = 'decomp-cell';
+    const sp = document.createElement('span');
+    sp.textContent = label + (j!==null ? ` (${coeffL[j].toFixed(2)}λ)` : '');
+    const cv = document.createElement('canvas');
+    cell.appendChild(sp); cell.appendChild(cv);
+    grid.appendChild(cell);
+    renderPSF(cv, psf, DN, logScale, j===null ? cmap : 'inferno', null, null, null);
+  }
+}
+
+// ── Mode switching ──────────────────────────────────────────────
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll('.mode-tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode===mode));
+
+  const canvases = document.getElementById('canvases');
+  const decomp   = document.getElementById('decomp-grid');
+  const panelR   = document.getElementById('panel-R');
+  const aberR    = document.getElementById('sec-aber-R');
+  const labelL   = document.getElementById('side-label-L');
+
+  canvases.style.display = mode === 'decomp' ? 'none' : 'flex';
+  decomp.style.display   = mode === 'decomp' ? 'grid' : 'none';
+  panelR.style.display   = mode === 'split'  ? 'flex' : 'none';
+  aberR.style.display    = mode === 'split'  ? 'block': 'none';
+  labelL.style.display   = mode === 'split'  ? 'inline': 'none';
+
+  scheduleRender();
+}
+
+// ── Slider wiring helper ────────────────────────────────────────
+function wireSlider(id, valId, transform, onChange) {
+  const sl = document.getElementById(id);
+  const vl = document.getElementById(valId);
+  sl.addEventListener('input', () => {
+    const v = transform(parseFloat(sl.value));
+    vl.textContent = v;
+    onChange(parseFloat(sl.value));
+    scheduleRender();
+  });
+}
+
+// ── Boot ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Mode tabs
+  document.querySelectorAll('.mode-tabs button').forEach(b => {
+    b.addEventListener('click', () => setMode(b.dataset.mode));
+  });
+
+  // Mobile panel toggle
+  document.getElementById('toggle-panel').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+  });
+
+  // Aperture
+  document.getElementById('sel-aperture').addEventListener('change', e => {
+    state.aperture = e.target.value; scheduleRender();
+  });
+
+  // Obscuration
+  wireSlider('sl-obscuration','v-obscuration', v=>v.toFixed(2), v=>{state.obscuration=v;});
+
+  // Wavelength (stored for display only — WFE coefficients are already in λ units)
+  wireSlider('sl-wavelength','v-wavelength', v=>v.toFixed(2)+' µm', v=>{state.wavelength=v;});
+
+  // Aberrations LEFT
+  const aberIds = [
+    ['sl-z4','v-z4',4],['sl-z5','v-z5',5],['sl-z6','v-z6',6],
+    ['sl-z7','v-z7',7],['sl-z8','v-z8',8],['sl-z9','v-z9',9],['sl-z11','v-z11',11]
+  ];
+  for(const [sid,vid,j] of aberIds){
+    wireSlider(sid,vid, v=>v.toFixed(2), v=>{state.coeffL[j]=v;});
+  }
+  // Aberrations RIGHT
+  const aberIdsR = [
+    ['sl-z4R','v-z4R',4],['sl-z5R','v-z5R',5],['sl-z6R','v-z6R',6],
+    ['sl-z7R','v-z7R',7],['sl-z8R','v-z8R',8],['sl-z9R','v-z9R',9],['sl-z11R','v-z11R',11]
+  ];
+  for(const [sid,vid,j] of aberIdsR){
+    wireSlider(sid,vid, v=>v.toFixed(2), v=>{state.coeffR[j]=v;});
+  }
+
+  // Reset buttons
+  document.getElementById('btn-reset-L').addEventListener('click',()=>{
+    for(const j of Object.keys(state.coeffL)) state.coeffL[j]=0;
+    aberIds.forEach(([sid,vid])=>{ document.getElementById(sid).value=0; document.getElementById(vid).textContent='0.00'; });
+    scheduleRender();
+  });
+  document.getElementById('btn-reset-R').addEventListener('click',()=>{
+    for(const j of Object.keys(state.coeffR)) state.coeffR[j]=0;
+    aberIdsR.forEach(([sid,vid])=>{ document.getElementById(sid).value=0; document.getElementById(vid).textContent='0.00'; });
+    scheduleRender();
+  });
+
+  // Log/linear
+  document.getElementById('btn-log').addEventListener('click',()=>{
+    state.logScale=true;
+    document.getElementById('btn-log').classList.add('active');
+    document.getElementById('btn-lin').classList.remove('active');
+    scheduleRender();
+  });
+  document.getElementById('btn-lin').addEventListener('click',()=>{
+    state.logScale=false;
+    document.getElementById('btn-lin').classList.add('active');
+    document.getElementById('btn-log').classList.remove('active');
+    scheduleRender();
+  });
+
+  // Colormap
+  document.getElementById('sel-cmap').addEventListener('change', e=>{
+    state.cmap=e.target.value; scheduleRender();
+  });
+
+  // Grid size
+  document.getElementById('sel-npix').addEventListener('change', e=>{
+    state.N=parseInt(e.target.value); psfCache.clear(); scheduleRender();
+  });
+
+  // Responsive canvas sizing
+  const resizeCanvas = () => {
+    const area = document.getElementById('viz-area');
+    const panels = document.querySelectorAll('.psf-panel');
+    const modeCount = state.mode === 'split' ? 2 : 1;
+    const size = Math.min(
+      area.clientWidth / modeCount - 40,
+      area.clientHeight - 80
+    );
+    panels.forEach(p => {
+      const cv = p.querySelector('canvas');
+      if(cv) { cv.style.width = size+'px'; cv.style.height = size+'px'; }
+    });
+  };
+  window.addEventListener('resize', () => { resizeCanvas(); scheduleRender(); });
+  resizeCanvas();
+
+  // Initial render
+  scheduleRender();
+});
+</script>
+</body>
+</html>

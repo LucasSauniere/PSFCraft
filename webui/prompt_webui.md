@@ -94,3 +94,4 @@ debug the decomp mode
 
 prompts:
 - initial prompt: prompt_webui_phase3.md
+- review the CI: build system was upadted to copy the webui file in the public directory, make sure that the CI is updated to reflect this change

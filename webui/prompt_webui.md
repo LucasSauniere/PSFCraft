@@ -92,3 +92,5 @@ debug the decomp mode
 
 ## Phase 3: Refinement
 
+prompts:
+- initial prompt: prompt_webui_phase3.md

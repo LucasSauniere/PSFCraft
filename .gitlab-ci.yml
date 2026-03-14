@@ -1,4 +1,4 @@
-image: python:3.9-buster
+image: python:3.13-trixie
 
 before_script:
   - apt-get update -y

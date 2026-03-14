@@ -28,6 +28,29 @@ To get started with **psfcraft**, you can install it using `pip`:
 pip install psfcraft
 ````
 
+## PSFCraft WebUI
+
+An interactive, browser-based PSF visualisation tool distributed as a **single static HTML file** with no external dependencies. It runs entirely client-side and is suitable for presentations, outreach, and quick optical exploration.
+
+**Features:**
+- Real-time PSF rendering with Zernike aberration sliders (defocus, astigmatism, coma, trefoil, spherical)
+- Aperture mask and wavefront error (WFE) map views
+- **Split mode** — two independent optical systems displayed side by side
+- **Decomp mode** — one PSF tile per Zernike term (isolated contribution)
+- Detector noise simulation (Poisson shot + Gaussian read noise)
+- Multiple colormaps, log/linear intensity scale, pixel binning
+
+**Usage (local):**
+```bash
+open webui/psfcraft-webui.html   # macOS
+xdg-open webui/psfcraft-webui.html  # Linux
+```
+Or visit the deployed version at `/webui` on the GitLab Pages documentation site.
+
+See [`webui/README.md`](webui/README.md) for the full technical reference.
+
+---
+
 ## Collaborate with your team
 
 - [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)

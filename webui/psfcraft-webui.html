@@ -12,59 +12,63 @@
     --accent: #5b8dee; --accent2: #e05b8d; --text: #e0e4f0;
     --muted: #7a80a0; --slider-h: 4px;
   }
-  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif;
-         font-size: 14px; min-height: 100vh; display: flex; flex-direction: column; }
+  body { background: var(--bg); color: var(--text);
+         font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px;
+         min-height: 100vh; display: flex; flex-direction: column; }
 
   /* ── Top bar ──────────────────────────────────────────────────── */
   header { display: flex; align-items: center; justify-content: space-between;
-           padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+           padding: 10px 18px; background: var(--panel);
+           border-bottom: 1px solid var(--border); flex-shrink: 0; }
   header h1 { font-size: 1.1rem; font-weight: 600; letter-spacing: .04em; }
   header h1 span { color: var(--accent); }
   .mode-tabs { display: flex; gap: 6px; }
-  .mode-tabs button { padding: 5px 14px; border: 1px solid var(--border); background: transparent;
-    color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 13px; transition: all .15s; }
+  .mode-tabs button { padding: 5px 14px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); border-radius: 6px;
+    cursor: pointer; font-size: 13px; transition: all .15s; }
   .mode-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   #toggle-panel { display: none; background: transparent; border: 1px solid var(--border);
     color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
 
   /* ── Layout ───────────────────────────────────────────────────── */
   .app { display: flex; flex: 1; overflow: hidden; }
-  #sidebar { width: 280px; min-width: 240px; background: var(--panel); border-right: 1px solid var(--border);
+  #sidebar { width: 280px; min-width: 240px; background: var(--panel);
+             border-right: 1px solid var(--border);
              overflow-y: auto; display: flex; flex-direction: column; flex-shrink: 0; }
   #viz-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
-  /* ── Controls ─────────────────────────────────────────────────── */
+  /* ── Control panels ───────────────────────────────────────────── */
   .section { border-bottom: 1px solid var(--border); padding: 14px 16px; }
   .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
     color: var(--muted); margin-bottom: 12px; }
   .ctrl-row { display: flex; align-items: center; margin-bottom: 10px; gap: 8px; }
   .ctrl-row label { width: 90px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
-  .ctrl-row .val { min-width: 56px; text-align: right; font-size: 12px; color: var(--accent); flex-shrink: 0; white-space: nowrap; overflow: visible; }
+  .ctrl-row .val { min-width: 56px; text-align: right; font-size: 12px; color: var(--accent);
+                   flex-shrink: 0; white-space: nowrap; overflow: visible; }
   input[type=range] { flex: 1; min-width: 0; -webkit-appearance: none; appearance: none;
     height: var(--slider-h); background: var(--border); border-radius: 2px; cursor: pointer; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px;
     border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); cursor: pointer; }
   select { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-    padding: 4px 6px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+           padding: 4px 6px; border-radius: 4px; font-size: 13px; cursor: pointer; }
   .toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
   .toggle-btn { padding: 4px 10px; border: 1px solid var(--border); background: transparent;
     color: var(--muted); border-radius: 4px; cursor: pointer; font-size: 12px; transition: all .15s; }
   .toggle-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .ctrl-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); flex-shrink: 0; }
-  .noise-controls { margin-top: 4px; }
+  .ctrl-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer;
+                                   accent-color: var(--accent); flex-shrink: 0; }
 
-  /* aberration side indicator (left/right in split mode) */
-  .side-label { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    padding: 2px 6px; border-radius: 3px; }
+  /* Side labels (LEFT / RIGHT in split mode) */
+  .side-label { font-size: 10px; font-weight: 700; letter-spacing: .06em;
+                text-transform: uppercase; padding: 2px 6px; border-radius: 3px; }
   .side-L { background: #1e3a6e; color: var(--accent); }
   .side-R { background: #6e1e3a; color: var(--accent2); }
 
-  /* ── Right control panel (split mode) ───────────────────────── */
+  /* ── Right control panel (split mode only) ───────────────────── */
   #panel-ctrl-R { width: 280px; min-width: 240px; flex-shrink: 0; background: var(--panel);
-    border-left: 1px solid var(--border);
-    overflow-y: auto; display: none; flex-direction: column; }
+    border-left: 1px solid var(--border); overflow-y: auto; display: none; flex-direction: column; }
 
-  /* ── Split divider overlay ───────────────────────────────────── */
+  /* ── Split divider overlay ────────────────────────────────────── */
   .canvas-wrap { position: relative; display: inline-flex; }
   #split-divider { display: none; position: absolute; top: 0; bottom: 0;
     left: 50%; transform: translateX(-50%);
@@ -72,8 +76,7 @@
     pointer-events: none; z-index: 2; }
   #split-divider::before, #split-divider::after {
     content: ''; position: absolute; left: 50%; transform: translateX(-50%);
-    width: 6px; height: 6px; border-radius: 50%;
-    background: rgba(255,255,255,0.8);
+    width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.8);
   }
   #split-divider::before { top: 0; }
   #split-divider::after  { bottom: 0; }
@@ -83,26 +86,35 @@
               padding: 12px; gap: 12px; overflow: hidden; }
   .psf-panel { display: flex; flex-direction: column; align-items: center;
                height: 100%; min-width: 0; max-height: calc(100vh - 120px); }
-  .psf-panel .panel-title { display:flex; align-items:center; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .04em; flex-shrink: 0; }
+  .psf-panel .panel-title { display: flex; align-items: center; font-size: 12px;
+    color: var(--muted); margin-bottom: 6px; letter-spacing: .04em; flex-shrink: 0; }
   .psf-panel canvas { flex: 1; min-height: 0; width: auto; height: 100%;
     border-radius: 6px; border: 1px solid var(--border);
     image-rendering: pixelated; cursor: crosshair; }
   canvas { display: block; border-radius: 6px; border: 1px solid var(--border);
            image-rendering: pixelated; cursor: crosshair; }
-  #decomp-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px;
-                 padding: 16px; flex: 1; overflow: hidden; }
+
+  /* ── Decomp grid ──────────────────────────────────────────────── */
+  #decomp-grid { display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 16px; padding: 16px; flex: 1; overflow: hidden; }
   .decomp-cell { display: flex; flex-direction: column; align-items: center; min-height: 0; }
-  .decomp-cell span { font-size: 12px; color: var(--muted); margin-bottom: 4px; text-align: center; flex-shrink: 0; }
-  .decomp-cell canvas { width: 100%; height: 100%; object-fit: contain; min-height: 0; aspect-ratio: 1; }
+  .decomp-cell span { font-size: 12px; color: var(--muted); margin-bottom: 4px;
+                      text-align: center; flex-shrink: 0; }
+  .decomp-cell canvas { width: 100%; height: 100%; object-fit: contain;
+                        min-height: 0; aspect-ratio: 1; }
 
   /* ── Status bar ───────────────────────────────────────────────── */
   #statusbar { height: 26px; display: flex; align-items: center; padding: 0 14px;
-    background: var(--panel); border-top: 1px solid var(--border); gap: 16px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
+    background: var(--panel); border-top: 1px solid var(--border);
+    gap: 16px; font-size: 12px; color: var(--muted); flex-shrink: 0; }
   #statusbar .stat { display: flex; align-items: center; gap: 5px; }
   #statusbar .stat span { color: var(--text); }
 
   /* ── Colorbar ─────────────────────────────────────────────────── */
-  .cbar-wrap { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .cbar-wrap { display: flex; align-items: center; gap: 6px; margin-top: 6px;
+               font-size: 11px; color: var(--muted); }
   .cbar-wrap canvas { width: 160px; height: 12px; border-radius: 2px; }
 
   /* ── Mobile ───────────────────────────────────────────────────── */
@@ -129,10 +141,10 @@
 </header>
 
 <div class="app">
-  <!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+
+  <!-- ── LEFT SIDEBAR ───────────────────────────────────────────── -->
   <aside id="sidebar">
 
-    <!-- Optical system -->
     <div class="section">
       <h2>Optical system</h2>
       <div class="ctrl-row">
@@ -151,29 +163,28 @@
       </div>
     </div>
 
-    <!-- Aberrations (single / left) -->
     <div class="section" id="sec-aber-L">
       <h2>Aberrations &nbsp;<span class="side-label side-L" id="side-label-L" style="display:none">LEFT</span></h2>
       <div class="ctrl-row"><label>Defocus</label>
-        <input type="range" id="sl-z4" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z4"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z4">0.00</span></div>
       <div class="ctrl-row"><label>Astig 0°</label>
-        <input type="range" id="sl-z5" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z5"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z5">0.00</span></div>
       <div class="ctrl-row"><label>Astig 45°</label>
-        <input type="range" id="sl-z6" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z6"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z6">0.00</span></div>
       <div class="ctrl-row"><label>Coma X</label>
-        <input type="range" id="sl-z7" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z7"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z7">0.00</span></div>
       <div class="ctrl-row"><label>Coma Y</label>
-        <input type="range" id="sl-z8" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z8"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z8">0.00</span></div>
       <div class="ctrl-row"><label>Spherical</label>
         <input type="range" id="sl-z11" min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z11">0.00</span></div>
       <div class="ctrl-row"><label>Trefoil</label>
-        <input type="range" id="sl-z9" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z9"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z9">0.00</span></div>
       <div class="ctrl-row"><label>RMS WFE</label>
         <span style="flex:1"></span>
@@ -181,13 +192,12 @@
       <button class="toggle-btn" id="btn-reset-L" style="margin-top:4px;width:100%">Reset aberrations</button>
     </div>
 
-    <!-- Display options -->
     <div class="section">
       <h2>Display</h2>
       <div class="ctrl-row"><label>Scale</label>
         <div class="toggle-row">
           <button class="toggle-btn active" id="btn-log">Log</button>
-          <button class="toggle-btn" id="btn-lin">Linear</button>
+          <button class="toggle-btn"        id="btn-lin">Linear</button>
         </div>
       </div>
       <div class="ctrl-row"><label>Colormap</label>
@@ -220,7 +230,6 @@
       </div>
     </div>
 
-    <!-- Detector noise -->
     <div class="section">
       <h2>Detector noise</h2>
       <div class="ctrl-row">
@@ -230,7 +239,7 @@
       </div>
       <div id="noise-controls" style="display:none">
         <div class="ctrl-row"><label>Flux</label>
-          <input type="range" id="sl-flux" min="1" max="6" step="0.1" value="4"/>
+          <input type="range" id="sl-flux"  min="1" max="6" step="0.1" value="4"/>
           <span class="val" id="v-flux">10<sup>4.0</sup> e⁻</span>
         </div>
         <div class="ctrl-row"><label>Read noise</label>
@@ -242,9 +251,10 @@
 
   </aside>
 
-  <!-- ── VIZ AREA ────────────────────────────────────────────── -->
+  <!-- ── VIZ AREA ────────────────────────────────────────────────── -->
   <main id="viz-area">
-    <!-- single / split canvases -->
+
+    <!-- Single / split canvas (hidden in decomp mode) -->
     <div id="canvases">
       <div class="psf-panel" id="panel-L">
         <div class="panel-title" id="title-L">
@@ -265,20 +275,23 @@
         </div>
       </div>
     </div>
-    <!-- decomp grid (hidden by default) -->
+
+    <!-- Decomp grid (hidden in single/split modes) -->
     <div id="decomp-grid" style="display:none"></div>
+
   </main>
 
-  <!-- RIGHT controls panel (split mode only) — full-height sibling of sidebar -->
+  <!-- ── RIGHT SIDEBAR (split mode only) ────────────────────────── -->
   <aside id="panel-ctrl-R">
+
     <div class="section">
       <h2>Optical system &nbsp;<span class="side-label side-R">RIGHT</span></h2>
       <div class="ctrl-row">
         <label>Aperture</label>
         <select id="sel-apertureR">
-          <option value="newtonian">Newtonian (3)</option>
-          <option value="newtonian4">Newtonian (4)</option>
-          <option value="circular">Circular</option>
+          <option value="newtonian">Newtonian (3 spiders)</option>
+          <option value="newtonian4">Newtonian (4 spiders)</option>
+          <option value="circular">Circular (no spider)</option>
           <option value="annular">Annular</option>
         </select>
       </div>
@@ -288,34 +301,36 @@
         <span class="val" id="v-obscurationR">0.20</span>
       </div>
     </div>
+
     <div class="section">
-      <h2>Aberrations</h2>
+      <h2>Aberrations &nbsp;<span class="side-label side-R">RIGHT</span></h2>
       <div class="ctrl-row"><label>Defocus</label>
-        <input type="range" id="sl-z4R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z4R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z4R">0.00</span></div>
       <div class="ctrl-row"><label>Astig 0°</label>
-        <input type="range" id="sl-z5R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z5R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z5R">0.00</span></div>
       <div class="ctrl-row"><label>Astig 45°</label>
-        <input type="range" id="sl-z6R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z6R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z6R">0.00</span></div>
       <div class="ctrl-row"><label>Coma X</label>
-        <input type="range" id="sl-z7R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z7R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z7R">0.00</span></div>
       <div class="ctrl-row"><label>Coma Y</label>
-        <input type="range" id="sl-z8R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z8R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z8R">0.00</span></div>
       <div class="ctrl-row"><label>Spherical</label>
         <input type="range" id="sl-z11R" min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z11R">0.00</span></div>
       <div class="ctrl-row"><label>Trefoil</label>
-        <input type="range" id="sl-z9R" min="-1" max="1" step="0.01" value="0"/>
+        <input type="range" id="sl-z9R"  min="-1" max="1" step="0.01" value="0"/>
         <span class="val" id="v-z9R">0.00</span></div>
       <div class="ctrl-row"><label>RMS WFE</label>
         <span style="flex:1"></span>
         <span class="val" id="v-rmsR">0.00 λ</span></div>
       <button class="toggle-btn" id="btn-reset-R" style="margin-top:4px;width:100%">Reset aberrations</button>
     </div>
+
   </aside>
 
 </div>
@@ -327,514 +342,571 @@
   <div class="stat">FWHM <span id="st-fwhm">— px</span></div>
 </footer>
 
-<!-- ══════════════════════════════════════════════════════════════
-     PSF COMPUTE ENGINE  (pure JS, no external deps)
-
-     Pipeline (mirrors PSFCraft / poppy Fraunhofer path):
-     1. Build NxN pupil amplitude mask P(x,y)  (geometry + transmission)
-     2. Build NxN wavefront error W(x,y) from Zernike polynomials
-     3. Complex pupil  U = P * exp(2πi W/λ)
-     4. FFT-shift + 2-D DFT  →  amplitude PSF
-     5. |amplitude|²  →  intensity PSF
-     6. Normalise, apply log/linear scale, map to colormap, draw to canvas
-═══════════════════════════════════════════════════════════════ -->
 <script>
 "use strict";
 
-// ────────────────────────────────────────────────────────────────
-// 1. TINY 2-D FFT  (radix-2 Cooley-Tukey, in-place on flat array)
-// ────────────────────────────────────────────────────────────────
+// ════════════════════════════════════════════════════════════════════
+//  PSFCraft WebUI — pure JavaScript, zero external dependencies
+//
+//  Diffraction pipeline (Fraunhofer approximation):
+//    1. Build N×N pupil amplitude mask  P(x,y)   — geometry + transmission
+//    2. Build N×N wavefront error map   W(x,y)   — Zernike expansion (λ units)
+//    3. Complex pupil  U = P · exp(2πi · W)
+//    4. FFT-shift → 2-D DFT → FFT-shift           — Fraunhofer propagation
+//    5. Intensity PSF = |U|²,  normalised so Σ = 1
+//    6. Optional detector pixel binning (undersampling)
+//    7. Optional detector noise (Poisson shot + Gaussian read)
+//    8. Map through colormap → Canvas 2D ImageData
+//
+//  Code sections:
+//    § 1  2-D FFT
+//    § 2  Pupil mask
+//    § 3  Zernike polynomials
+//    § 4  PSF computation
+//    § 5  Colormaps & colour utilities
+//    § 6  Canvas renderers
+//    § 7  PSF metrics
+//    § 8  Application state
+//    § 9  PSF cache
+//    § 10 Render scheduler & doRender
+//    § 11 Decomposition mode
+//    § 12 UI wiring & boot
+// ════════════════════════════════════════════════════════════════════
+
+
+// ── § 1  2-D FFT ──────────────────────────────────────────────────
+// Radix-2 Cooley-Tukey. N must be a power of 2.
+
+/** In-place 1-D FFT on parallel real/imag Float64Arrays. */
 function fft1d(re, im, invert) {
   const n = re.length;
-  // bit-reversal permutation
+  // Bit-reversal permutation
   for (let i = 1, j = 0; i < n; i++) {
     let bit = n >> 1;
     for (; j & bit; bit >>= 1) j ^= bit;
     j ^= bit;
-    if (i < j) { [re[i],re[j]] = [re[j],re[i]]; [im[i],im[j]] = [im[j],im[i]]; }
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
   }
+  // Butterfly passes
   for (let len = 2; len <= n; len <<= 1) {
     const ang = 2 * Math.PI / len * (invert ? -1 : 1);
     const wRe = Math.cos(ang), wIm = Math.sin(ang);
     for (let i = 0; i < n; i += len) {
       let curRe = 1, curIm = 0;
       for (let j = 0; j < len >> 1; j++) {
-        const uRe = re[i+j], uIm = im[i+j];
-        const vRe = re[i+j+len/2]*curRe - im[i+j+len/2]*curIm;
-        const vIm = re[i+j+len/2]*curIm + im[i+j+len/2]*curRe;
-        re[i+j] = uRe+vRe; im[i+j] = uIm+vIm;
-        re[i+j+len/2] = uRe-vRe; im[i+j+len/2] = uIm-vIm;
-        const tmp = curRe*wRe - curIm*wIm;
-        curIm = curRe*wIm + curIm*wRe; curRe = tmp;
+        const uRe = re[i + j],             uIm = im[i + j];
+        const vRe = re[i + j + len / 2] * curRe - im[i + j + len / 2] * curIm;
+        const vIm = re[i + j + len / 2] * curIm + im[i + j + len / 2] * curRe;
+        re[i + j] = uRe + vRe;            im[i + j] = uIm + vIm;
+        re[i + j + len / 2] = uRe - vRe; im[i + j + len / 2] = uIm - vIm;
+        const tmp = curRe * wRe - curIm * wIm;
+        curIm = curRe * wIm + curIm * wRe; curRe = tmp;
       }
     }
   }
-  if (invert) { for (let i=0;i<n;i++){re[i]/=n;im[i]/=n;} }
+  if (invert) { for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; } }
 }
 
-/** 2-D FFT on N×N real+imag flat arrays (row-major) */
+/** In-place 2-D FFT on N×N flat (row-major) real/imag arrays. */
 function fft2d(re, im, n) {
   const row = new Float64Array(n), rowI = new Float64Array(n);
-  // rows
-  for (let r=0;r<n;r++) {
-    for(let c=0;c<n;c++){row[c]=re[r*n+c];rowI[c]=im[r*n+c];}
-    fft1d(row,rowI,false);
-    for(let c=0;c<n;c++){re[r*n+c]=row[c];im[r*n+c]=rowI[c];}
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) { row[c] = re[r * n + c]; rowI[c] = im[r * n + c]; }
+    fft1d(row, rowI, false);
+    for (let c = 0; c < n; c++) { re[r * n + c] = row[c]; im[r * n + c] = rowI[c]; }
   }
-  // cols
   const col = new Float64Array(n), colI = new Float64Array(n);
-  for (let c=0;c<n;c++) {
-    for(let r=0;r<n;r++){col[r]=re[r*n+c];colI[r]=im[r*n+c];}
-    fft1d(col,colI,false);
-    for(let r=0;r<n;r++){re[r*n+c]=col[r];im[r*n+c]=colI[r];}
+  for (let c = 0; c < n; c++) {
+    for (let r = 0; r < n; r++) { col[r] = re[r * n + c]; colI[r] = im[r * n + c]; }
+    fft1d(col, colI, false);
+    for (let r = 0; r < n; r++) { re[r * n + c] = col[r]; im[r * n + c] = colI[r]; }
   }
 }
 
-/** FFT-shift (swap quadrants) in-place */
+/** Swap quadrants of a flat N×N array in-place (FFT-shift). */
 function fftShift(arr, n) {
-  const h = n>>1;
-  for (let r=0;r<h;r++) for(let c=0;c<h;c++) {
-    let a=r*n+c, b=(r+h)*n+(c+h);
-    [arr[a],arr[b]]=[arr[b],arr[a]];
-    a=r*n+(c+h); b=(r+h)*n+c;
-    [arr[a],arr[b]]=[arr[b],arr[a]];
+  const h = n >> 1;
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < h; c++) {
+      let a = r * n + c,           b = (r + h) * n + (c + h); [arr[a], arr[b]] = [arr[b], arr[a]];
+          a = r * n + (c + h); b = (r + h) * n + c;           [arr[a], arr[b]] = [arr[b], arr[a]];
+    }
   }
 }
 
-// ────────────────────────────────────────────────────────────────
-// 2. PUPIL MASK  (Newtonian aperture with configurable spider)
-// ────────────────────────────────────────────────────────────────
+
+// ── § 2  PUPIL MASK ───────────────────────────────────────────────
+
 /**
- * Returns Float32Array[N*N] transmission mask (0 or 1)
- *  aperture: 'newtonian' | 'newtonian4' | 'circular' | 'annular'
- *  obscuration: secondary/primary radius ratio (0..0.5)
+ * Build an N×N pupil transmission mask (Float32Array, values 0 or 1).
+ * @param {number} N           Grid side length (pixels). Should be power of 2.
+ * @param {string} aperture    'newtonian' | 'newtonian4' | 'circular' | 'annular'
+ * @param {number} obscuration Secondary-to-primary radius ratio (0–0.5).
  */
 function buildPupil(N, aperture, obscuration) {
-  const mask = new Float32Array(N * N);
-  const cx = N/2, cy = N/2, R = N/2 - 1;
-  const Rsec = R * obscuration;
+  const mask    = new Float32Array(N * N);
+  const cx = N / 2, cy = N / 2;
+  const R       = N / 2 - 1;              // outer radius in pixels
+  const Rsec    = R * obscuration;         // secondary obscuration radius
+  const spiderW = Math.max(1, R * 0.025); // spider arm half-width
 
-  // spider thickness in pixels
-  const spiderW = Math.max(1, R * 0.025);
+  // Spider arm angles per aperture type
+  const spiderAngles = {
+    newtonian:  [0, 120, 240],
+    newtonian4: [0, 90, 180, 270],
+  };
 
-  for (let r=0; r<N; r++) for (let c=0; c<N; c++) {
-    const dx = c - cx, dy = r - cy;
-    const dist = Math.sqrt(dx*dx + dy*dy);
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const dx   = c - cx, dy = r - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
 
-    // primary aperture
-    let t = (dist <= R) ? 1 : 0;
+      if (dist > R)                                          { mask[r * N + c] = 0; continue; }
+      if (aperture !== 'circular' && dist <= Rsec)          { mask[r * N + c] = 0; continue; }
+      if (aperture === 'annular'  && dist <= R * 0.4)       { mask[r * N + c] = 0; continue; }
 
-    // secondary obscuration
-    if (aperture !== 'circular') {
-      if (dist <= Rsec) t = 0;
-    }
-
-    // spiders
-    if (t === 1) {
-      if (aperture === 'newtonian') {
-        // 3 spiders at 0°, 120°, 240° — each is a thin rectangle
-        const angles = [0, 120, 240];
-        for (const ang of angles) {
-          const rad = ang * Math.PI / 180;
-          // distance from point to line through origin at angle ang
-          const d = Math.abs(-dy * Math.cos(rad) + dx * Math.sin(rad));
-          if (d < spiderW/2 && dist > Rsec) { t = 0; break; }
+      // Check spider arms (Newtonian variants only)
+      const angles  = spiderAngles[aperture];
+      let   blocked = false;
+      if (angles && dist > Rsec) {
+        for (const deg of angles) {
+          const rad      = deg * Math.PI / 180;
+          const perpDist = Math.abs(-dy * Math.cos(rad) + dx * Math.sin(rad));
+          if (perpDist < spiderW / 2) { blocked = true; break; }
         }
-      } else if (aperture === 'newtonian4') {
-        // 4 spiders at 0°, 90°, 180°, 270°
-        const angles = [0, 90, 180, 270];
-        for (const ang of angles) {
-          const rad = ang * Math.PI / 180;
-          const d = Math.abs(-dy * Math.cos(rad) + dx * Math.sin(rad));
-          if (d < spiderW/2 && dist > Rsec) { t = 0; break; }
-        }
-      } else if (aperture === 'annular') {
-        if (dist <= R * 0.4) t = 0;
       }
+      mask[r * N + c] = blocked ? 0 : 1;
     }
-    mask[r*N+c] = t;
   }
   return mask;
 }
 
-// ────────────────────────────────────────────────────────────────
-// 3. ZERNIKE POLYNOMIALS  (OSA/ANSI indexing, normalised)
-//    We implement Z4..Z11 which cover the sliders
-// ────────────────────────────────────────────────────────────────
+
+// ── § 3  ZERNIKE POLYNOMIALS ──────────────────────────────────────
+// OSA/ANSI indexing (1-based), orthonormal on the unit disc.
+//
+//  j=4  Defocus          = √3 (2ρ²−1)
+//  j=5  Astigmatism 0°   = √6 ρ² cos2θ
+//  j=6  Astigmatism 45°  = √6 ρ² sin2θ
+//  j=7  Coma X           = √8 (3ρ³−2ρ) cosθ
+//  j=8  Coma Y           = √8 (3ρ³−2ρ) sinθ
+//  j=9  Trefoil          = √8 ρ³ cos3θ
+//  j=11 Spherical        = √5 (6ρ⁴−6ρ²+1)
+
 /**
- * Returns the Zernike polynomial value at normalised coords (rho, theta)
- * using OSA/ANSI index j (1-based matching poppy convention).
- *
- *  j=4  Defocus            Z(2,0)  = sqrt(3)(2ρ²-1)
- *  j=5  Astigmatism 0°     Z(2,-2) = sqrt(6) ρ² cos2θ
- *  j=6  Astigmatism 45°    Z(2,+2) = sqrt(6) ρ² sin2θ
- *  j=7  Coma X             Z(3,-1) = sqrt(8)(3ρ³-2ρ)cosθ
- *  j=8  Coma Y             Z(3,+1) = sqrt(8)(3ρ³-2ρ)sinθ
- *  j=9  Trefoil            Z(3,-3) = sqrt(8) ρ³ cos3θ
- *  j=11 Spherical          Z(4,0)  = sqrt(5)(6ρ⁴-6ρ²+1)
+ * Evaluate Zernike polynomial j at normalised polar coords (rho, theta).
+ * @param {number} j     OSA index.
+ * @param {number} rho   Pupil radius normalised to [0, 1].
+ * @param {number} theta Pupil angle (radians).
  */
 function zernikeValue(j, rho, theta) {
-  const r2=rho*rho, r3=r2*rho, r4=r3*rho;
-  switch(j){
-    case 4:  return Math.sqrt(3)*(2*r2-1);
-    case 5:  return Math.sqrt(6)*r2*Math.cos(2*theta);
-    case 6:  return Math.sqrt(6)*r2*Math.sin(2*theta);
-    case 7:  return Math.sqrt(8)*(3*r3-2*rho)*Math.cos(theta);
-    case 8:  return Math.sqrt(8)*(3*r3-2*rho)*Math.sin(theta);
-    case 9:  return Math.sqrt(8)*r3*Math.cos(3*theta);
-    case 11: return Math.sqrt(5)*(6*r4-6*r2+1);
+  const r2 = rho * rho, r3 = r2 * rho, r4 = r3 * rho;
+  switch (j) {
+    case 4:  return Math.sqrt(3) * (2 * r2 - 1);
+    case 5:  return Math.sqrt(6) * r2 * Math.cos(2 * theta);
+    case 6:  return Math.sqrt(6) * r2 * Math.sin(2 * theta);
+    case 7:  return Math.sqrt(8) * (3 * r3 - 2 * rho) * Math.cos(theta);
+    case 8:  return Math.sqrt(8) * (3 * r3 - 2 * rho) * Math.sin(theta);
+    case 9:  return Math.sqrt(8) * r3 * Math.cos(3 * theta);
+    case 11: return Math.sqrt(5) * (6 * r4 - 6 * r2 + 1);
     default: return 0;
   }
 }
 
 /**
  * Build the wavefront error map W(x,y) in units of wavelengths.
- * coefficients: { j: value_in_lambda }
+ * @param {number} N             Grid side length.
+ * @param {Object} coefficients  { j: value_in_lambda, … }
+ * @returns {Float64Array}
  */
 function buildWFE(N, coefficients) {
-  const wfe = new Float64Array(N*N);
-  const cx = N/2, cy = N/2, R = N/2 - 1;
-  for (let r=0;r<N;r++) for(let c=0;c<N;c++){
-    const dx=c-cx, dy=r-cy;
-    const rho = Math.sqrt(dx*dx+dy*dy)/R;
-    if (rho > 1) continue;
-    const theta = Math.atan2(dy, dx);
-    let w = 0;
-    for (const [j,a] of Object.entries(coefficients)){
-      if(a!==0) w += a * zernikeValue(Number(j), rho, theta);
+  const wfe = new Float64Array(N * N);
+  const cx  = N / 2, cy = N / 2, R = N / 2 - 1;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const dx  = c - cx, dy = r - cy;
+      const rho = Math.sqrt(dx * dx + dy * dy) / R;
+      if (rho > 1) continue;
+      const theta = Math.atan2(dy, dx);
+      let w = 0;
+      for (const [j, a] of Object.entries(coefficients))
+        if (a !== 0) w += a * zernikeValue(Number(j), rho, theta);
+      wfe[r * N + c] = w;
     }
-    wfe[r*N+c] = w;
   }
   return wfe;
 }
 
-// ────────────────────────────────────────────────────────────────
-// 4. PSF COMPUTATION
-// ────────────────────────────────────────────────────────────────
+
+// ── § 4  PSF COMPUTATION ──────────────────────────────────────────
+
 /**
- * Compute the Fraunhofer PSF on an NxN grid (N must be a power of 2).
- * Returns a Float64Array[N*N] normalised to peak = 1.
+ * Compute the Fraunhofer diffraction PSF on an N×N grid (N = power of 2).
+ * Returns Float64Array[N*N] normalised so the total flux sums to 1.
  * Detector undersampling is applied separately via binPSF().
  */
 function computePSF(N, aperture, obscuration, coefficients) {
-  // N must be a power of 2 for the radix-2 FFT.
-  const pupil = buildPupil(N, aperture, obscuration);
-  const wfe   = buildWFE(N, coefficients);
-
-  // Complex pupil  U = P * exp(2πi * W)
-  const re = new Float64Array(N*N);
-  const im = new Float64Array(N*N);
+  const pupil  = buildPupil(N, aperture, obscuration);
+  const wfe    = buildWFE(N, coefficients);
+  const re     = new Float64Array(N * N);
+  const im     = new Float64Array(N * N);
   const TWO_PI = 2 * Math.PI;
-  for (let i=0;i<N*N;i++){
+
+  // Complex pupil plane:  U = P · exp(2πi · W)
+  for (let i = 0; i < N * N; i++) {
     const phase = TWO_PI * wfe[i];
     re[i] = pupil[i] * Math.cos(phase);
     im[i] = pupil[i] * Math.sin(phase);
   }
 
+  // Fraunhofer propagation: FFT of the pupil plane
   fftShift(re, N); fftShift(im, N);
   fft2d(re, im, N);
   fftShift(re, N); fftShift(im, N);
 
   // Intensity = |U|², normalised to total flux = 1
-  const psf = new Float64Array(N*N);
+  const psf = new Float64Array(N * N);
   let sum = 0;
-  for (let i=0;i<N*N;i++){
-    psf[i] = re[i]*re[i] + im[i]*im[i];
-    sum += psf[i];
+  for (let i = 0; i < N * N; i++) {
+    psf[i] = re[i] * re[i] + im[i] * im[i];
+    sum   += psf[i];
   }
-  if(sum>0) for(let i=0;i<N*N;i++) psf[i]/=sum;
+  if (sum > 0) for (let i = 0; i < N * N; i++) psf[i] /= sum;
   return psf;
 }
 
 /**
- * Simulate detector undersampling by binning a NxN PSF by integer factor b.
- * Each output detector pixel integrates b×b diffraction pixels.
- * Returns a Float64Array of length M*M where M = floor(N/b),
- * normalised to total flux = 1 (consistent with computePSF).
+ * Bin (downsample) an N×N PSF by integer factor b to simulate detector pixels.
+ * Each output pixel integrates b×b diffraction pixels.
+ * Returns Float64Array[M*M] with M = floor(N/b), renormalised to flux = 1.
  */
 function binPSF(psf, N, b) {
   if (b <= 1) return psf;
   const M = Math.floor(N / b);
-  const out = new Float64Array(M*M);
-  for (let r=0;r<M;r++) for (let c=0;c<M;c++){
-    let s = 0;
-    for (let dr=0;dr<b;dr++) for (let dc=0;dc<b;dc++)
-      s += psf[(r*b+dr)*N + (c*b+dc)];
-    out[r*M+c] = s;
+  const out = new Float64Array(M * M);
+  for (let r = 0; r < M; r++) {
+    for (let c = 0; c < M; c++) {
+      let s = 0;
+      for (let dr = 0; dr < b; dr++)
+        for (let dc = 0; dc < b; dc++)
+          s += psf[(r * b + dr) * N + (c * b + dc)];
+      out[r * M + c] = s;
+    }
   }
-  // flux is conserved by summation; re-normalise so total flux = 1
   let sum = 0;
-  for (let i=0;i<M*M;i++) sum += out[i];
-  if(sum>0) for(let i=0;i<M*M;i++) out[i]/=sum;
+  for (let i = 0; i < M * M; i++) sum += out[i];
+  if (sum > 0) for (let i = 0; i < M * M; i++) out[i] /= sum;
   return out;
 }
 
 /**
- * Apply detector noise to a flux-normalised PSF.
- * psf: Float64Array (sum=1, peak<1)
- * flux: total source flux in e-
- * readNoise: Gaussian read noise sigma in e-
- * Returns a new Float64Array with the same length, values in e-.
+ * Add Poisson shot noise and Gaussian read noise to a normalised PSF.
+ * Uses the Box-Muller transform to sample Gaussian variates.
+ * @param {Float64Array} psf        Flux-normalised PSF (sum = 1).
+ * @param {number}       totalFlux  Total photon count (e⁻).
+ * @param {number}       readNoise  Read noise sigma (e⁻).
+ * @returns {Float64Array} Noisy PSF peak-normalised to [0, 1].
  */
-function applyNoise(psf, flux, readNoise) {
-  // Box-Muller Gaussian sampler
-  function gauss() {
-    let u, v;
-    do { u = Math.random(); } while (u === 0);
-    v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+function applyNoise(psf, totalFlux, readNoise) {
+  function gaussSample() {
+    let u; do { u = Math.random(); } while (u === 0);
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
   }
   const out = new Float64Array(psf.length);
   for (let i = 0; i < psf.length; i++) {
-    const signal = psf[i] * flux;          // expected photo-electrons
-    const shot   = Math.sqrt(Math.max(0, signal)) * gauss(); // Poisson ≈ Gaussian
-    const read   = readNoise * gauss();
-    out[i] = Math.max(0, signal + shot + read);
+    const signal = psf[i] * totalFlux;
+    out[i] = Math.max(0, signal + Math.sqrt(Math.max(0, signal)) * gaussSample()
+                                + readNoise * gaussSample());
   }
-  // normalise to [0,1] for display
   let mx = 0;
   for (let i = 0; i < out.length; i++) if (out[i] > mx) mx = out[i];
   if (mx > 0) for (let i = 0; i < out.length; i++) out[i] /= mx;
   return out;
 }
 
+
+// ── § 5  COLORMAPS & COLOUR UTILITIES ─────────────────────────────
+
+const CMAPS = {
+  inferno:  [[0,0,4],[10,1,33],[41,5,87],[80,10,120],[120,15,130],[163,30,110],[204,70,80],[237,120,50],[252,175,20],[252,255,164]],
+  viridis:  [[68,1,84],[72,40,120],[62,83,160],[49,118,189],[38,150,200],[31,180,195],[53,201,158],[109,222,115],[180,240,75],[253,231,37]],
+  hot:      [[0,0,0],[50,0,0],[128,0,0],[200,0,0],[255,50,0],[255,128,0],[255,200,0],[255,255,80],[255,255,180],[255,255,255]],
+  gray:     [[0,0,0],[28,28,28],[57,57,57],[85,85,85],[113,113,113],[142,142,142],[170,170,170],[198,198,198],[227,227,227],[255,255,255]],
+  coolwarm: [[59,76,192],[90,120,220],[130,160,240],[175,195,250],[220,220,220],[250,195,175],[240,150,120],[220,100,80],[190,50,50],[180,4,38]],
+};
+
+/** Linear interpolation between two scalars. */
+function lerp(a, b, t) { return a + (b - a) * t; }
+
 /**
- * Render the pupil amplitude mask directly to a canvas.
- * Pupil pixels = white, obscured/outside = dark, spiders = mid-grey.
+ * Map a normalised value [0, 1] to an RGB triple via a named colormap.
+ * @param {number} value    Clamped to [0, 1].
+ * @param {string} cmapName Key of CMAPS.
+ * @returns {[number, number, number]}
  */
+function applyColormap(value, cmapName) {
+  const cm  = CMAPS[cmapName] || CMAPS.inferno;
+  const v   = Math.max(0, Math.min(1, value));
+  const idx = v * (cm.length - 1);
+  const lo  = Math.floor(idx), hi = Math.min(Math.ceil(idx), cm.length - 1), t = idx - lo;
+  return [
+    Math.round(lerp(cm[lo][0], cm[hi][0], t)),
+    Math.round(lerp(cm[lo][1], cm[hi][1], t)),
+    Math.round(lerp(cm[lo][2], cm[hi][2], t)),
+  ];
+}
+
+/**
+ * Map a WFE t-value in [-1, +1] to an RGB triple using the diverging
+ * blue (−1) → mid-grey (0) → red (+1) palette.
+ * The mid-grey centre distinguishes flat WFE from the white aperture mask.
+ * @param {number} t  Clamped to [-1, 1].
+ * @returns {[number, number, number]}
+ */
+function wfeColor(t) {
+  const s = Math.abs(t);
+  return t < 0
+    ? [Math.round(lerp(128, 59, s)),  Math.round(lerp(128, 76, s)),  Math.round(lerp(128, 192, s))]
+    : [Math.round(lerp(128, 180, s)), Math.round(lerp(128, 4, s)),   Math.round(lerp(128, 38, s))];
+}
+
+/**
+ * Draw a 160×12 diverging colorbar and update its ± range labels.
+ * @param {HTMLCanvasElement|null} cbarCanvas
+ * @param {number}                 range   ± symmetric range in λ.
+ * @param {Element|null}           minEl   Left label element.
+ * @param {Element|null}           maxEl   Right label element.
+ */
+function renderDivergingColorbar(cbarCanvas, range, minEl, maxEl) {
+  if (!cbarCanvas) return;
+  cbarCanvas.width = 160; cbarCanvas.height = 12;
+  const cctx = cbarCanvas.getContext('2d');
+  const cimg = cctx.createImageData(160, 12);
+  for (let x = 0; x < 160; x++) {
+    const [r, g, b] = wfeColor((x / 159) * 2 - 1);
+    for (let y = 0; y < 12; y++) {
+      const i = (y * 160 + x) * 4;
+      cimg.data[i] = r; cimg.data[i + 1] = g; cimg.data[i + 2] = b; cimg.data[i + 3] = 255;
+    }
+  }
+  cctx.putImageData(cimg, 0, 0);
+  if (minEl) minEl.textContent = (-range).toFixed(3) + ' λ';
+  if (maxEl) maxEl.textContent = (+range).toFixed(3) + ' λ';
+}
+
+
+// ── § 6  CANVAS RENDERERS ─────────────────────────────────────────
+
+/** Render a pupil transmission mask onto canvas (white = open, black = blocked). */
 function renderAperture(canvas, N, aperture, obscuration) {
   const pupil = buildPupil(N, aperture, obscuration);
-  if (canvas.width !== N || canvas.height !== N) {
-    canvas.width = N; canvas.height = N;
-  }
+  if (canvas.width !== N || canvas.height !== N) { canvas.width = N; canvas.height = N; }
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, N, N);
   const img = ctx.createImageData(N, N);
-  for (let i = 0; i < N*N; i++) {
+  for (let i = 0; i < N * N; i++) {
     const v = Math.round(pupil[i] * 255);
-    img.data[i*4]   = v;
-    img.data[i*4+1] = v;
-    img.data[i*4+2] = v;
-    img.data[i*4+3] = 255;
+    img.data[i * 4] = v; img.data[i * 4 + 1] = v; img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
 }
 
 /**
- * Render the wavefront error map (inside the pupil only) using a
- * diverging blue–white–red colormap. Values are in units of λ.
- * The colorbar range is ± the maximum absolute value over the pupil.
+ * Write WFE-coloured pixels into an ImageData buffer for a column slice of one pupil.
+ * Shared by single-canvas and split-canvas WFE renderers to avoid duplication.
+ *
+ * @param {Uint8ClampedArray} data      ImageData.data buffer.
+ * @param {number}            stride    Pixel row-stride in data (total canvas width).
+ * @param {number}            colOffset Destination column offset in data.
+ * @param {Float32Array}      pupil     N×N pupil mask.
+ * @param {Float64Array}      wfe       N×N WFE values in λ.
+ * @param {number}            N         Source grid side length.
+ * @param {number}            maxAbs    Max |WFE| over the pupil (for normalisation).
+ * @param {number}            srcColStart First source column to copy (inclusive).
+ * @param {number}            srcColEnd   Last source column to copy (exclusive).
+ */
+function fillWFEPixels(data, stride, colOffset, pupil, wfe, N, maxAbs, srcColStart, srcColEnd) {
+  for (let row = 0; row < N; row++) {
+    for (let col = srcColStart; col < srcColEnd; col++) {
+      const src = row * N + col;
+      let r, g, b;
+      if (pupil[src] === 0) {
+        r = g = b = 18; // dark background outside pupil
+      } else {
+        const t = Math.max(-1, Math.min(1, wfe[src] / maxAbs));
+        [r, g, b] = wfeColor(t);
+      }
+      const dst = (row * stride + colOffset + (col - srcColStart)) * 4;
+      data[dst] = r; data[dst + 1] = g; data[dst + 2] = b; data[dst + 3] = 255;
+    }
+  }
+}
+
+/**
+ * Render the wavefront error map using a diverging blue–grey–red colormap.
+ * Updates colorbar canvas and ± range labels.
  */
 function renderWFE(canvas, cbarCanvas, minEl, maxEl, N, aperture, obscuration, coefficients) {
   const pupil = buildPupil(N, aperture, obscuration);
   const wfe   = buildWFE(N, coefficients);
-  if (canvas.width !== N || canvas.height !== N) {
-    canvas.width = N; canvas.height = N;
-  }
+  if (canvas.width !== N || canvas.height !== N) { canvas.width = N; canvas.height = N; }
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, N, N);
   const img = ctx.createImageData(N, N);
 
-  // find range over pupil pixels only
-  let mx = 0;
-  for (let i = 0; i < N*N; i++)
-    if (pupil[i] > 0 && Math.abs(wfe[i]) > mx) mx = Math.abs(wfe[i]);
-  if (mx < 1e-9) mx = 1e-9; // flat WFE: render uniform mid-grey disc
+  let maxAbs = 0;
+  for (let i = 0; i < N * N; i++)
+    if (pupil[i] > 0 && Math.abs(wfe[i]) > maxAbs) maxAbs = Math.abs(wfe[i]);
+  if (maxAbs < 1e-9) maxAbs = 1e-9; // flat WFE → uniform mid-grey disc
 
-  for (let i = 0; i < N*N; i++) {
-    let r, g, b;
-    if (pupil[i] === 0) {
-      r = g = b = 18; // outside pupil: dark background
-    } else {
-      // t in [-1,+1]; centre (t=0) renders as mid-grey so flat WFE ≠ white aperture
-      const t = Math.max(-1, Math.min(1, wfe[i] / mx));
-      if (t < 0) { // negative → blue
-        const s = -t;
-        r = Math.round(lerp(128, 59,  s));
-        g = Math.round(lerp(128, 76,  s));
-        b = Math.round(lerp(128, 192, s));
-      } else {      // positive → red
-        const s = t;
-        r = Math.round(lerp(128, 180, s));
-        g = Math.round(lerp(128,   4, s));
-        b = Math.round(lerp(128,  38, s));
-      }
-    }
-    img.data[i*4]=r; img.data[i*4+1]=g; img.data[i*4+2]=b; img.data[i*4+3]=255;
-  }
+  fillWFEPixels(img.data, N, 0, pupil, wfe, N, maxAbs, 0, N);
   ctx.putImageData(img, 0, 0);
-
-  // colorbar: diverging blue–white–red
-  if (cbarCanvas) {
-    cbarCanvas.width = 160; cbarCanvas.height = 12;
-    const cctx = cbarCanvas.getContext('2d');
-    const cimg = cctx.createImageData(160, 12);
-    for (let x = 0; x < 160; x++) {
-      const t = (x / 159) * 2 - 1; // -1 to +1
-      let r, g, bl;
-      if (t < 0) {
-        const s = -t;
-        r = Math.round(lerp(128, 59,  s));
-        g = Math.round(lerp(128, 76,  s));
-        bl= Math.round(lerp(128, 192, s));
-      } else {
-        const s = t;
-        r = Math.round(lerp(128, 180, s));
-        g = Math.round(lerp(128,   4, s));
-        bl= Math.round(lerp(128,  38, s));
-      }
-      for (let y = 0; y < 12; y++) {
-        const idx = (y*160+x)*4;
-        cimg.data[idx]=r; cimg.data[idx+1]=g; cimg.data[idx+2]=bl; cimg.data[idx+3]=255;
-      }
-    }
-    cctx.putImageData(cimg, 0, 0);
-    if (minEl) minEl.textContent = (-mx).toFixed(3) + ' λ';
-    if (maxEl) maxEl.textContent = (+mx).toFixed(3) + ' λ';
-  }
+  renderDivergingColorbar(cbarCanvas, maxAbs, minEl, maxEl);
 }
 
-// ────────────────────────────────────────────────────────────────
-// 5. COLORMAPS
-// ────────────────────────────────────────────────────────────────
-const CMAPS = {
-  inferno: [
-    [0,0,4],[10,1,33],[41,5,87],[80,10,120],[120,15,130],
-    [163,30,110],[204,70,80],[237,120,50],[252,175,20],[252,255,164]
-  ],
-  viridis: [
-    [68,1,84],[72,40,120],[62,83,160],[49,118,189],[38,150,200],
-    [31,180,195],[53,201,158],[109,222,115],[180,240,75],[253,231,37]
-  ],
-  hot: [
-    [0,0,0],[50,0,0],[128,0,0],[200,0,0],[255,50,0],
-    [255,128,0],[255,200,0],[255,255,80],[255,255,180],[255,255,255]
-  ],
-  gray: [[0,0,0],[28,28,28],[57,57,57],[85,85,85],[113,113,113],[142,142,142],[170,170,170],[198,198,198],[227,227,227],[255,255,255]],
-  coolwarm: [
-    [59,76,192],[90,120,220],[130,160,240],[175,195,250],[220,220,220],
-    [250,195,175],[240,150,120],[220,100,80],[190,50,50],[180,4,38]
-  ]
-};
-
-function lerp(a, b, t) { return a + (b-a)*t; }
-
-function applyColormap(value, cmapName) {
-  // value: 0..1, clamped defensively
-  const cm = CMAPS[cmapName] || CMAPS.inferno;
-  const v = Math.max(0, Math.min(1, value));
-  const idx = v * (cm.length - 1);
-  const lo = Math.floor(idx), hi = Math.min(Math.ceil(idx), cm.length - 1), t = idx - lo;
-  return [
-    Math.round(lerp(cm[lo][0], cm[hi][0], t)),
-    Math.round(lerp(cm[lo][1], cm[hi][1], t)),
-    Math.round(lerp(cm[lo][2], cm[hi][2], t))
-  ];
-}
-
-// ────────────────────────────────────────────────────────────────
-// 6. RENDERING  (canvas 2D)
-// ────────────────────────────────────────────────────────────────
+/**
+ * Render a PSF onto a canvas with an optional colorbar.
+ * @param {HTMLCanvasElement}      canvas
+ * @param {Float64Array}           psf
+ * @param {number}                 N          Display grid size (after binning).
+ * @param {boolean}                logScale
+ * @param {string}                 cmapName
+ * @param {HTMLCanvasElement|null} cbarCanvas
+ * @param {Element|null}           minEl
+ * @param {Element|null}           maxEl
+ * @param {number|undefined}       rangeMin   log10 lower bound (undefined → auto).
+ * @param {number|undefined}       rangeMax   log10 upper bound (undefined → auto).
+ */
 function renderPSF(canvas, psf, N, logScale, cmapName, cbarCanvas, minEl, maxEl, rangeMin, rangeMax) {
-  if (canvas.width !== N || canvas.height !== N) {
-    canvas.width = N; canvas.height = N;
-  }
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, N, N);
-  const img = ctx.createImageData(N, N);
+  if (canvas.width !== N || canvas.height !== N) { canvas.width = N; canvas.height = N; }
+  const ctx   = canvas.getContext('2d');
+  const img   = ctx.createImageData(N, N);
+  const FLOOR = 1e-8;
 
-  const floor = 1e-8;
-  // Use user-supplied range (log10 bounds) if provided
   let mn, mx;
   if (rangeMin !== undefined && rangeMax !== undefined) {
     mn = logScale ? rangeMin : Math.pow(10, rangeMin);
     mx = logScale ? rangeMax : Math.pow(10, rangeMax);
   } else {
     mn = Infinity; mx = -Infinity;
-    for (let i=0;i<N*N;i++){
-      const v = logScale ? Math.log10(Math.max(psf[i], floor)) : psf[i];
-      if(v<mn) mn=v; if(v>mx) mx=v;
+    for (let i = 0; i < N * N; i++) {
+      const v = logScale ? Math.log10(Math.max(psf[i], FLOOR)) : psf[i];
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
     }
   }
   const range = mx - mn || 1;
 
-  for (let i=0;i<N*N;i++){
-    const v = logScale ? Math.log10(Math.max(psf[i], floor)) : psf[i];
+  for (let i = 0; i < N * N; i++) {
+    const v    = logScale ? Math.log10(Math.max(psf[i], FLOOR)) : psf[i];
     const norm = Math.max(0, Math.min(1, (v - mn) / range));
-    const [r,g,b] = applyColormap(norm, cmapName);
-    img.data[i*4]=r; img.data[i*4+1]=g; img.data[i*4+2]=b; img.data[i*4+3]=255;
+    const [r, g, b] = applyColormap(norm, cmapName);
+    img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
 
-  // colorbar
   if (cbarCanvas) {
     cbarCanvas.width = 160; cbarCanvas.height = 12;
     const cctx = cbarCanvas.getContext('2d');
     const cimg = cctx.createImageData(160, 12);
-    for (let x=0;x<160;x++){
-      const [r,g,b] = applyColormap(x/159, cmapName);
-      for(let y=0;y<12;y++){const idx=(y*160+x)*4;cimg.data[idx]=r;cimg.data[idx+1]=g;cimg.data[idx+2]=b;cimg.data[idx+3]=255;}
+    for (let x = 0; x < 160; x++) {
+      const [r, g, b] = applyColormap(x / 159, cmapName);
+      for (let y = 0; y < 12; y++) {
+        const idx = (y * 160 + x) * 4;
+        cimg.data[idx] = r; cimg.data[idx + 1] = g; cimg.data[idx + 2] = b; cimg.data[idx + 3] = 255;
+      }
     }
     cctx.putImageData(cimg, 0, 0);
-    if(minEl) minEl.textContent = logScale ? `10^${mn.toFixed(1)}` : mn.toExponential(1);
-    if(maxEl) maxEl.textContent = logScale ? `10^${mx.toFixed(1)}` : '1';
+    if (minEl) minEl.textContent = logScale ? `10^${mn.toFixed(1)}` : mn.toExponential(1);
+    if (maxEl) maxEl.textContent = logScale ? `10^${mx.toFixed(1)}` : '1';
   }
 }
 
-// ────────────────────────────────────────────────────────────────
-// 7. METRICS
-// ────────────────────────────────────────────────────────────────
+
+// ── § 7  PSF METRICS ──────────────────────────────────────────────
+
+/**
+ * Estimate the FWHM in pixels from a horizontal slice through the PSF peak.
+ * @param {Float64Array} psf  Full-resolution N×N PSF.
+ * @param {number}       N
+ * @returns {string} FWHM formatted to 1 decimal place.
+ */
 function measureFWHM(psf, N) {
-  // Find peak
-  let px = 0, py = 0, mv = 0;
-  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
-    if(psf[r*N+c]>mv){mv=psf[r*N+c];px=c;py=r;}
-  }
-  const half = mv/2;
-  // horizontal slice through peak
-  let left=px, right=px;
-  while(left>0 && psf[py*N+left]>half) left--;
-  while(right<N-1 && psf[py*N+right]>half) right++;
-  return (right-left).toFixed(1);
+  let peakCol = 0, peakRow = 0, peakVal = 0;
+  for (let r = 0; r < N; r++)
+    for (let c = 0; c < N; c++)
+      if (psf[r * N + c] > peakVal) { peakVal = psf[r * N + c]; peakRow = r; peakCol = c; }
+  const half = peakVal / 2;
+  let left = peakCol, right = peakCol;
+  while (left  > 0     && psf[peakRow * N + left]  > half) left--;
+  while (right < N - 1 && psf[peakRow * N + right] > half) right++;
+  return (right - left).toFixed(1);
 }
 
+/**
+ * Compute RMS wavefront error from Zernike coefficients.
+ * For orthonormal Zernike polynomials:  RMS² = Σ aⱼ²
+ */
 function rmsWFE(coefficients) {
-  // For normalised Zernike, each coeff a_j contributes a_j² to variance
-  let s=0;
-  for(const v of Object.values(coefficients)) s+=v*v;
-  return Math.sqrt(s).toFixed(3);
+  let sumSq = 0;
+  for (const v of Object.values(coefficients)) sumSq += v * v;
+  return Math.sqrt(sumSq).toFixed(3);
 }
 
-// ────────────────────────────────────────────────────────────────
-// 8. APP STATE & UI WIRING
-// ────────────────────────────────────────────────────────────────
+
+// ── § 8  APPLICATION STATE ────────────────────────────────────────
+//
+// Single source of truth for all simulation parameters.
+// UI controls read from and write to this object; doRender() reads it.
+
 const state = {
+  // Active mode: 'single' | 'split' | 'decomp'
   mode: 'single',
-  aperture: 'newtonian',
-  obscuration: 0.2,
-  sampling: 1,      // pixel binning factor (1 = full-res, 2+ = detector undersampling)
-  view: 'psf',      // 'psf' | 'aperture' | 'wfe'
-  noiseEnabled: false,
-  flux:  4,   // log10(flux in e-), so flux = 10^4 e- by default
-  noise: 1,   // log10(read noise in e-), so sigma = 10^1 = 10 e- by default
-  logScale: true,
-  cmap: 'inferno',
-  rangeMin: -5,     // log10 lower display bound
-  rangeMax: 0,      // log10 upper display bound
-  N: 256,
-  coeffL: {4:0,5:0,6:0,7:0,8:0,9:0,11:0},
-  apertureR: 'newtonian',
+  // Active view (single/split modes): 'psf' | 'aperture' | 'wfe'
+  view: 'psf',
+
+  // Left (or single) optical system
+  aperture:     'newtonian',
+  obscuration:  0.2,
+  coeffL: { 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 11: 0 },
+
+  // Right optical system (split mode only)
+  apertureR:    'newtonian',
   obscurationR: 0.2,
-  coeffR: {4:0,5:0,6:0,7:0,8:0,9:0,11:0},
+  coeffR: { 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 11: 0 },
+
+  // Display options
+  logScale:  true,
+  cmap:      'inferno',
+  rangeMin:  -5,    // log10 lower display bound
+  rangeMax:   0,    // log10 upper display bound
+  N:         256,   // diffraction grid size (must be power of 2)
+  sampling:    1,   // detector pixel binning factor
+
+  // Detector noise
+  noiseEnabled: false,
+  flux:   4,        // log10(total flux in e⁻)
+  noise:  1,        // log10(read-noise sigma in e⁻)
 };
 
-// memoization cache (key → psf array, sampling-independent)
+
+// ── § 9  PSF CACHE ────────────────────────────────────────────────
+// Memoises computePSF() results. The cache is sampling-independent;
+// binPSF() is applied after retrieval so one cached PSF serves all binning values.
+
 const psfCache = new Map();
-function cacheKey(aperture, obscuration, coeffs, N) {
+
+function psfCacheKey(aperture, obscuration, coeffs, N) {
   return `${aperture}|${obscuration}|${N}|${JSON.stringify(coeffs)}`;
 }
+
+/**
+ * Return a memoised PSF, computing it on first call.
+ * Evicts the oldest entry when the cache exceeds 40 items.
+ */
 function getCachedPSF(aperture, obscuration, coeffs, N) {
-  const key = cacheKey(aperture, obscuration, coeffs, N);
+  const key = psfCacheKey(aperture, obscuration, coeffs, N);
   if (!psfCache.has(key)) {
     if (psfCache.size > 40) psfCache.delete(psfCache.keys().next().value);
     psfCache.set(key, computePSF(N, aperture, obscuration, coeffs));
@@ -842,278 +914,258 @@ function getCachedPSF(aperture, obscuration, coeffs, N) {
   return psfCache.get(key);
 }
 
+
+// ── § 10  RENDER SCHEDULER & doRender ────────────────────────────
+
 let renderQueued = false;
+
+/** Schedule a single canvas redraw on the next animation frame (debounced). */
 function scheduleRender() {
   if (renderQueued) return;
   renderQueued = true;
   requestAnimationFrame(() => { renderQueued = false; doRender(); });
 }
 
+/** Main render dispatcher: reads state, calls the appropriate renderer. */
 function doRender() {
   const t0 = performance.now();
-  const {mode, aperture, obscuration, apertureR, obscurationR, sampling, logScale, cmap, rangeMin, rangeMax, N, coeffL, coeffR, view, noiseEnabled, flux, noise} = state;
+  const {
+    mode, view,
+    aperture, obscuration, coeffL,
+    apertureR, obscurationR, coeffR,
+    sampling, logScale, cmap, rangeMin, rangeMax, N,
+    noiseEnabled, flux, noise,
+  } = state;
+
+  const canvas  = document.getElementById('canvas-L');
+  const cbar    = document.getElementById('cbar-L');
+  const cbarMin = document.getElementById('cbar-min-L');
+  const cbarMax = document.getElementById('cbar-max-L');
 
   if (mode === 'single') {
-    const canvasL   = document.getElementById('canvas-L');
-    const cbarL     = document.getElementById('cbar-L');
-    const cbarMinL  = document.getElementById('cbar-min-L');
-    const cbarMaxL  = document.getElementById('cbar-max-L');
-    if (view === 'aperture') {
-      renderAperture(canvasL, N, aperture, obscuration);
-      cbarMinL.textContent = '0'; cbarMaxL.textContent = '1';
-      document.getElementById('st-fwhm').textContent = '— px';
-      document.getElementById('st-peak').textContent = '—';
-    } else if (view === 'wfe') {
-      renderWFE(canvasL, cbarL, cbarMinL, cbarMaxL, N, aperture, obscuration, coeffL);
-      document.getElementById('st-fwhm').textContent = '— px';
-      document.getElementById('st-peak').textContent = '—';
-    } else {
-      const psfFull = getCachedPSF(aperture, obscuration, coeffL, N);
-      let psf = binPSF(psfFull, N, sampling);
-      const dispN = Math.floor(N / sampling);
-      if (noiseEnabled) psf = applyNoise(psf, Math.pow(10, flux), Math.pow(10, noise));
-      renderPSF(
-        canvasL, psf, dispN, logScale, cmap,
-        cbarL, cbarMinL, cbarMaxL,
-        rangeMin, rangeMax
-      );
-      document.getElementById('st-fwhm').textContent = measureFWHM(psfFull, N) + ' px';
-      const peak = Math.max(...psfFull);
-      document.getElementById('st-peak').textContent = peak.toExponential(3);
-    }
+    renderSingleMode(
+      canvas, cbar, cbarMin, cbarMax,
+      view, aperture, obscuration, coeffL, N,
+      sampling, logScale, cmap, rangeMin, rangeMax,
+      noiseEnabled, flux, noise
+    );
   } else if (mode === 'split') {
-    const canvasC = document.getElementById('canvas-L');
-    const cbarL   = document.getElementById('cbar-L');
-    const cbarMinL = document.getElementById('cbar-min-L');
-    const cbarMaxL = document.getElementById('cbar-max-L');
-
-    if (view === 'aperture') {
-      // ── Aperture view: left half = left pupil, right half = right pupil ──
-      if (canvasC.width !== N || canvasC.height !== N) {
-        canvasC.width = N; canvasC.height = N;
-      }
-      const half = Math.floor(N / 2);
-      const pupilL = buildPupil(N, aperture,  obscuration);
-      const pupilR = buildPupil(N, apertureR, obscurationR);
-      const ctx = canvasC.getContext('2d');
-      ctx.clearRect(0, 0, N, N);
-      const img = ctx.createImageData(N, N);
-      for (let row = 0; row < N; row++) {
-        for (let col = 0; col < N; col++) {
-          const isLeft = col < half;
-          const v = Math.round((isLeft ? pupilL : pupilR)[row * N + col] * 255);
-          const idx = (row * N + col) * 4;
-          img.data[idx]=v; img.data[idx+1]=v; img.data[idx+2]=v; img.data[idx+3]=255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      if (cbarMinL) cbarMinL.textContent = '0';
-      if (cbarMaxL) cbarMaxL.textContent = '1';
-      document.getElementById('st-fwhm').textContent = '— px';
-      document.getElementById('st-peak').textContent = '—';
-
-    } else if (view === 'wfe') {
-      // ── WFE view: left half = left WFE, right half = right WFE ──
-      if (canvasC.width !== N || canvasC.height !== N) {
-        canvasC.width = N; canvasC.height = N;
-      }
-      const half = Math.floor(N / 2);
-      const pupilL = buildPupil(N, aperture,  obscuration);
-      const pupilR = buildPupil(N, apertureR, obscurationR);
-      const wfeL   = buildWFE(N, coeffL);
-      const wfeR   = buildWFE(N, coeffR);
-      // shared range: max abs WFE over both pupils
-      let mxL = 0, mxR = 0;
-      for (let i = 0; i < N*N; i++) {
-        if (pupilL[i] > 0 && Math.abs(wfeL[i]) > mxL) mxL = Math.abs(wfeL[i]);
-        if (pupilR[i] > 0 && Math.abs(wfeR[i]) > mxR) mxR = Math.abs(wfeR[i]);
-      }
-      if (mxL < 1e-9) mxL = 1e-9;
-      if (mxR < 1e-9) mxR = 1e-9;
-      const ctx = canvasC.getContext('2d');
-      ctx.clearRect(0, 0, N, N);
-      const img = ctx.createImageData(N, N);
-      for (let row = 0; row < N; row++) {
-        for (let col = 0; col < N; col++) {
-          const isLeft = col < half;
-          const pupil = isLeft ? pupilL : pupilR;
-          const wfe   = isLeft ? wfeL   : wfeR;
-          const mx    = isLeft ? mxL    : mxR;
-          const idx   = row * N + col;
-          let r, g, b;
-          if (pupil[idx] === 0) {
-            r = g = b = 18;
-          } else {
-            const t = Math.max(-1, Math.min(1, wfe[idx] / mx));
-            if (t < 0) { const s = -t;
-              r = Math.round(lerp(128, 59,  s));
-              g = Math.round(lerp(128, 76,  s));
-              b = Math.round(lerp(128, 192, s));
-            } else { const s = t;
-              r = Math.round(lerp(128, 180, s));
-              g = Math.round(lerp(128,   4, s));
-              b = Math.round(lerp(128,  38, s));
-            }
-          }
-          const px = (row * N + col) * 4;
-          img.data[px]=r; img.data[px+1]=g; img.data[px+2]=b; img.data[px+3]=255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      // diverging colorbar
-      if (cbarL) {
-        cbarL.width = 160; cbarL.height = 12;
-        const cctx = cbarL.getContext('2d');
-        const cimg = cctx.createImageData(160, 12);
-        for (let x = 0; x < 160; x++) {
-          const t = (x / 159) * 2 - 1;
-          let r, g, bl;
-          if (t < 0) { const s = -t;
-            r  = Math.round(lerp(128, 59,  s));
-            g  = Math.round(lerp(128, 76,  s));
-            bl = Math.round(lerp(128, 192, s));
-          } else { const s = t;
-            r  = Math.round(lerp(128, 180, s));
-            g  = Math.round(lerp(128,   4, s));
-            bl = Math.round(lerp(128,  38, s));
-          }
-          for (let y = 0; y < 12; y++) {
-            const cidx = (y*160+x)*4;
-            cimg.data[cidx]=r; cimg.data[cidx+1]=g; cimg.data[cidx+2]=bl; cimg.data[cidx+3]=255;
-          }
-        }
-        cctx.putImageData(cimg, 0, 0);
-        const mxAll = Math.max(mxL, mxR);
-        if (cbarMinL) cbarMinL.textContent = (-mxAll).toFixed(3) + ' λ';
-        if (cbarMaxL) cbarMaxL.textContent = (+mxAll).toFixed(3) + ' λ';
-      }
-      document.getElementById('st-fwhm').textContent = '— px';
-      document.getElementById('st-peak').textContent = '—';
-
-    } else {
-      // ── PSF view ──
-      const psfFullL = getCachedPSF(aperture,  obscuration,  coeffL, N);
-      const psfFullR = getCachedPSF(apertureR, obscurationR, coeffR, N);
-      let psfL = binPSF(psfFullL, N, sampling);
-      let psfR = binPSF(psfFullR, N, sampling);
-      if (noiseEnabled) {
-        const fn = Math.pow(10, flux), rn = Math.pow(10, noise);
-        psfL = applyNoise(psfL, fn, rn);
-        psfR = applyNoise(psfR, fn, rn);
-      }
-      const dispN = Math.floor(N / sampling);
-      const half  = Math.floor(dispN / 2);
-      if (canvasC.width !== dispN || canvasC.height !== dispN) {
-        canvasC.width = dispN; canvasC.height = dispN;
-      }
-      const ctx = canvasC.getContext('2d');
-      ctx.clearRect(0, 0, dispN, dispN);
-      const img = ctx.createImageData(dispN, dispN);
-      const floor = 1e-8;
-      let mn = rangeMin, mx2 = rangeMax;
-      for (let row = 0; row < dispN; row++) {
-        for (let col = 0; col < dispN; col++) {
-          const isLeft = col < half;
-          const psfVal = isLeft ? psfL[row * dispN + col] : psfR[row * dispN + col];
-          const v = logScale
-            ? (Math.log10(Math.max(psfVal, floor)) - mn) / (mx2 - mn)
-            : (psfVal - Math.pow(10, mn)) / (Math.pow(10, mx2) - Math.pow(10, mn));
-          const [r, g, b] = applyColormap(v, cmap);
-          const idx = (row * dispN + col) * 4;
-          img.data[idx]=r; img.data[idx+1]=g; img.data[idx+2]=b; img.data[idx+3]=255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      if (cbarL) {
-        cbarL.width = 160; cbarL.height = 12;
-        const cctx = cbarL.getContext('2d');
-        const cimg = cctx.createImageData(160, 12);
-        for (let x = 0; x < 160; x++) {
-          const [r,g,b] = applyColormap(x/159, cmap);
-          for (let y = 0; y < 12; y++) {
-            const idx=(y*160+x)*4;
-            cimg.data[idx]=r; cimg.data[idx+1]=g; cimg.data[idx+2]=b; cimg.data[idx+3]=255;
-          }
-        }
-        cctx.putImageData(cimg, 0, 0);
-        if (cbarMinL) cbarMinL.textContent = logScale ? '10^'+mn.toFixed(1) : mn.toFixed(2);
-        if (cbarMaxL) cbarMaxL.textContent = logScale ? '10^'+mx2.toFixed(1) : mx2.toFixed(2);
-      }
-    }
+    renderSplitMode(
+      canvas, cbar, cbarMin, cbarMax, view,
+      aperture, obscuration, coeffL,
+      apertureR, obscurationR, coeffR,
+      N, sampling, logScale, cmap, rangeMin, rangeMax,
+      noiseEnabled, flux, noise
+    );
   } else if (mode === 'decomp') {
     renderDecomp();
   }
 
-  const dt = (performance.now() - t0).toFixed(1);
-  document.getElementById('st-time').textContent = dt + ' ms';
-  document.getElementById('st-grid').textContent = N;
-  document.getElementById('v-rms').textContent = rmsWFE(coeffL) + ' λ';
-  if (mode === 'split') document.getElementById('v-rmsR').textContent = rmsWFE(coeffR) + ' λ';
+  // Update status bar
+  document.getElementById('st-time').textContent  = (performance.now() - t0).toFixed(1) + ' ms';
+  document.getElementById('st-grid').textContent  = N;
+  document.getElementById('v-rms').textContent    = rmsWFE(coeffL) + ' λ';
+  if (mode === 'split')
+    document.getElementById('v-rmsR').textContent = rmsWFE(coeffR) + ' λ';
 }
 
-// ── Decomposition mode ──────────────────────────────────────────
+// ── Single mode ───────────────────────────────────────────────────
+
+function renderSingleMode(
+    canvas, cbar, cbarMin, cbarMax,
+    view, aperture, obscuration, coeffL, N,
+    sampling, logScale, cmap, rangeMin, rangeMax,
+    noiseEnabled, flux, noise) {
+
+  if (view === 'aperture') {
+    renderAperture(canvas, N, aperture, obscuration);
+    if (cbarMin) cbarMin.textContent = '0';
+    if (cbarMax) cbarMax.textContent = '1';
+    document.getElementById('st-fwhm').textContent = '— px';
+    document.getElementById('st-peak').textContent = '—';
+
+  } else if (view === 'wfe') {
+    renderWFE(canvas, cbar, cbarMin, cbarMax, N, aperture, obscuration, coeffL);
+    document.getElementById('st-fwhm').textContent = '— px';
+    document.getElementById('st-peak').textContent = '—';
+
+  } else {
+    const psfFull = getCachedPSF(aperture, obscuration, coeffL, N);
+    let psf = binPSF(psfFull, N, sampling);
+    const dispN = Math.floor(N / sampling);
+    if (noiseEnabled) psf = applyNoise(psf, Math.pow(10, flux), Math.pow(10, noise));
+    renderPSF(canvas, psf, dispN, logScale, cmap, cbar, cbarMin, cbarMax, rangeMin, rangeMax);
+    document.getElementById('st-fwhm').textContent = measureFWHM(psfFull, N) + ' px';
+    document.getElementById('st-peak').textContent = Math.max(...psfFull).toExponential(3);
+  }
+}
+
+// ── Split mode ────────────────────────────────────────────────────
+// Single canvas split vertically: left half = left system, right half = right system.
+
+function renderSplitMode(
+    canvas, cbar, cbarMin, cbarMax, view,
+    aperture, obscuration, coeffL,
+    apertureR, obscurationR, coeffR,
+    N, sampling, logScale, cmap, rangeMin, rangeMax,
+    noiseEnabled, flux, noise) {
+
+  if (view === 'aperture') {
+    if (canvas.width !== N || canvas.height !== N) { canvas.width = N; canvas.height = N; }
+    const half   = Math.floor(N / 2);
+    const pupilL = buildPupil(N, aperture,  obscuration);
+    const pupilR = buildPupil(N, apertureR, obscurationR);
+    const ctx    = canvas.getContext('2d');
+    const img    = ctx.createImageData(N, N);
+    for (let row = 0; row < N; row++) {
+      for (let col = 0; col < N; col++) {
+        const v   = Math.round((col < half ? pupilL : pupilR)[row * N + col] * 255);
+        const idx = (row * N + col) * 4;
+        img.data[idx] = v; img.data[idx + 1] = v; img.data[idx + 2] = v; img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if (cbarMin) cbarMin.textContent = '0';
+    if (cbarMax) cbarMax.textContent = '1';
+    document.getElementById('st-fwhm').textContent = '— px';
+    document.getElementById('st-peak').textContent = '—';
+
+  } else if (view === 'wfe') {
+    if (canvas.width !== N || canvas.height !== N) { canvas.width = N; canvas.height = N; }
+    const half   = Math.floor(N / 2);
+    const pupilL = buildPupil(N, aperture,  obscuration);
+    const pupilR = buildPupil(N, apertureR, obscurationR);
+    const wfeL   = buildWFE(N, coeffL);
+    const wfeR   = buildWFE(N, coeffR);
+
+    let mxL = 0, mxR = 0;
+    for (let i = 0; i < N * N; i++) {
+      if (pupilL[i] > 0 && Math.abs(wfeL[i]) > mxL) mxL = Math.abs(wfeL[i]);
+      if (pupilR[i] > 0 && Math.abs(wfeR[i]) > mxR) mxR = Math.abs(wfeR[i]);
+    }
+    if (mxL < 1e-9) mxL = 1e-9;
+    if (mxR < 1e-9) mxR = 1e-9;
+
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(N, N);
+    fillWFEPixels(img.data, N, 0,    pupilL, wfeL, N, mxL, 0,    half);
+    fillWFEPixels(img.data, N, half, pupilR, wfeR, N, mxR, half, N);
+    ctx.putImageData(img, 0, 0);
+    renderDivergingColorbar(cbar, Math.max(mxL, mxR), cbarMin, cbarMax);
+    document.getElementById('st-fwhm').textContent = '— px';
+    document.getElementById('st-peak').textContent = '—';
+
+  } else {
+    // PSF view
+    const psfFullL = getCachedPSF(aperture,  obscuration,  coeffL, N);
+    const psfFullR = getCachedPSF(apertureR, obscurationR, coeffR, N);
+    let psfL = binPSF(psfFullL, N, sampling);
+    let psfR = binPSF(psfFullR, N, sampling);
+    if (noiseEnabled) {
+      const fn = Math.pow(10, flux), rn = Math.pow(10, noise);
+      psfL = applyNoise(psfL, fn, rn);
+      psfR = applyNoise(psfR, fn, rn);
+    }
+    const dispN = Math.floor(N / sampling);
+    const half  = Math.floor(dispN / 2);
+    if (canvas.width !== dispN || canvas.height !== dispN) { canvas.width = dispN; canvas.height = dispN; }
+
+    const ctx   = canvas.getContext('2d');
+    const img   = ctx.createImageData(dispN, dispN);
+    const FLOOR = 1e-8;
+    const mn    = rangeMin, mx = rangeMax;
+
+    for (let row = 0; row < dispN; row++) {
+      for (let col = 0; col < dispN; col++) {
+        const val  = (col < half ? psfL : psfR)[row * dispN + col];
+        const norm = logScale
+          ? (Math.log10(Math.max(val, FLOOR)) - mn) / (mx - mn)
+          : (val - Math.pow(10, mn)) / (Math.pow(10, mx) - Math.pow(10, mn));
+        const [r, g, b] = applyColormap(norm, cmap);
+        const idx = (row * dispN + col) * 4;
+        img.data[idx] = r; img.data[idx + 1] = g; img.data[idx + 2] = b; img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    if (cbar) {
+      cbar.width = 160; cbar.height = 12;
+      const cctx = cbar.getContext('2d');
+      const cimg = cctx.createImageData(160, 12);
+      for (let x = 0; x < 160; x++) {
+        const [r, g, b] = applyColormap(x / 159, cmap);
+        for (let y = 0; y < 12; y++) {
+          const idx = (y * 160 + x) * 4;
+          cimg.data[idx] = r; cimg.data[idx + 1] = g; cimg.data[idx + 2] = b; cimg.data[idx + 3] = 255;
+        }
+      }
+      cctx.putImageData(cimg, 0, 0);
+      if (cbarMin) cbarMin.textContent = logScale ? '10^' + mn.toFixed(1) : mn.toFixed(2);
+      if (cbarMax) cbarMax.textContent = logScale ? '10^' + mx.toFixed(1) : mx.toFixed(2);
+    }
+  }
+}
+
+
+// ── § 11  DECOMPOSITION MODE ──────────────────────────────────────
+// One PSF tile per Zernike term: each tile activates only that term's
+// coefficient; all others are zeroed.  Final tile = full (total) PSF.
+
 const DECOMP_TERMS = [
-  {j:4,  label:'Defocus'},
-  {j:5,  label:'Astig 0°'},
-  {j:6,  label:'Astig 45°'},
-  {j:7,  label:'Coma X'},
-  {j:8,  label:'Coma Y'},
-  {j:9,  label:'Trefoil'},
-  {j:11, label:'Spherical'},
-  {j:null, label:'Total PSF'},
+  { j: 4,    label: 'Defocus'    },
+  { j: 5,    label: 'Astig 0°'  },
+  { j: 6,    label: 'Astig 45°' },
+  { j: 7,    label: 'Coma X'    },
+  { j: 8,    label: 'Coma Y'    },
+  { j: 9,    label: 'Trefoil'   },
+  { j: 11,   label: 'Spherical' },
+  { j: null, label: 'Total PSF' },
 ];
 
 function renderDecomp() {
-  const {aperture, obscuration, sampling, logScale, cmap, rangeMin, rangeMax, N, coeffL} = state;
+  const { aperture, obscuration, sampling, logScale, cmap, rangeMin, rangeMax, N, coeffL } = state;
   const grid = document.getElementById('decomp-grid');
   grid.innerHTML = '';
 
-  // Use a fixed computation size for speed; never larger than state.N
-  const DN = Math.min(N, 128);
-
-  // Build all PSFs first so we can compute a shared log-scale range
+  // Cap computation resolution for speed (128 px is sufficient for thumbnails)
+  const DN      = Math.min(N, 128);
   const allKeys = Object.keys(coeffL).map(Number);
-  const tiles = DECOMP_TERMS.map(({j, label}) => {
-    // Build a coefficients object with all terms zeroed except the one being shown
+
+  // Build isolated PSF per term + total PSF
+  const tiles = DECOMP_TERMS.map(({ j, label }) => {
     const coeffs = {};
-    for (const k of allKeys) coeffs[k] = 0;
-    if (j === null) {
-      // Total PSF: use all coefficients as-is
-      for (const k of allKeys) coeffs[k] = coeffL[k];
-    } else {
-      // Individual term: only this Zernike is non-zero
-      coeffs[j] = coeffL[j] ?? 0;
-    }
+    for (const k of allKeys) coeffs[k] = (j === null) ? coeffL[k] : 0;
+    if (j !== null) coeffs[j] = coeffL[j] ?? 0;
+
     const psfFull = getCachedPSF(aperture, obscuration, coeffs, DN);
-    const psf = binPSF(psfFull, DN, sampling);
-    const dispDN = Math.floor(DN / sampling);
+    const psf     = binPSF(psfFull, DN, sampling);
+    const dispDN  = Math.floor(DN / sampling);
     const coefVal = j !== null ? (coeffL[j] ?? 0) : null;
-    return {j, label, psf, dispDN, coefVal};
+    return { j, label, psf, dispDN, coefVal };
   });
 
-  // Compute shared log-scale range across all tiles (consistent colour scale)
-  const floor = 1e-8;
+  // Shared display range so tiles are visually comparable
+  const FLOOR = 1e-8;
   let sharedMin = Infinity, sharedMax = -Infinity;
-  for (const {psf, dispDN} of tiles) {
+  for (const { psf, dispDN } of tiles) {
     for (let i = 0; i < dispDN * dispDN; i++) {
-      const v = logScale ? Math.log10(Math.max(psf[i], floor)) : psf[i];
+      const v = logScale ? Math.log10(Math.max(psf[i], FLOOR)) : psf[i];
       if (v < sharedMin) sharedMin = v;
       if (v > sharedMax) sharedMax = v;
     }
   }
-  // Clamp shared range to user-supplied limits when in log mode
   if (logScale) {
     sharedMin = Math.max(sharedMin, rangeMin);
     sharedMax = Math.min(sharedMax, rangeMax);
   }
 
-  for (const {j, label, psf, dispDN, coefVal} of tiles) {
+  for (const { j, label, psf, dispDN, coefVal } of tiles) {
     const cell = document.createElement('div');
     cell.className = 'decomp-cell';
 
     const sp = document.createElement('span');
     sp.textContent = coefVal !== null ? `${label} (${coefVal.toFixed(2)} λ)` : label;
-    // Dim tiles whose individual coefficient is zero (except Total PSF)
+    // Dim tiles whose term is zero — they show the diffraction-limited Airy disc
     if (coefVal !== null && Math.abs(coefVal) < 1e-9) sp.style.opacity = '0.45';
 
     const cv = document.createElement('canvas');
@@ -1126,205 +1178,203 @@ function renderDecomp() {
   }
 }
 
-// ── Mode switching ──────────────────────────────────────────────
+
+// ── § 12  UI WIRING & BOOT ────────────────────────────────────────
+
+/** Switch mode (Single / Split / Decomp) and update panel/canvas visibility. */
 function setMode(mode) {
   state.mode = mode;
-  document.querySelectorAll('.mode-tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode===mode));
+  document.querySelectorAll('.mode-tabs button')
+    .forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 
-  const canvases   = document.getElementById('canvases');
-  const decomp     = document.getElementById('decomp-grid');
-  const ctrlR      = document.getElementById('panel-ctrl-R');
-  const labelL     = document.getElementById('side-label-L');
-  const splitLblL  = document.getElementById('lbl-split-L');
-  const splitLblR  = document.getElementById('lbl-split-R');
-  const divider    = document.getElementById('split-divider');
+  const isSplit  = mode === 'split';
+  const isDecomp = mode === 'decomp';
 
-  canvases.style.display  = mode === 'decomp' ? 'none' : 'flex';
-  decomp.style.display    = mode === 'decomp' ? 'grid' : 'none';
-  ctrlR.style.display     = mode === 'split'  ? 'flex' : 'none';
-  labelL.style.display    = mode === 'split'  ? 'inline': 'none';
-  splitLblL.style.display = mode === 'split'  ? 'inline': 'none';
-  splitLblR.style.display = mode === 'split'  ? 'inline': 'none';
-  divider.style.display   = mode === 'split'  ? 'block' : 'none';
+  document.getElementById('canvases').style.display      = isDecomp ? 'none'   : 'flex';
+  document.getElementById('decomp-grid').style.display   = isDecomp ? 'grid'   : 'none';
+  document.getElementById('panel-ctrl-R').style.display  = isSplit  ? 'flex'   : 'none';
+  document.getElementById('side-label-L').style.display  = isSplit  ? 'inline' : 'none';
+  document.getElementById('lbl-split-L').style.display   = isSplit  ? 'inline' : 'none';
+  document.getElementById('lbl-split-R').style.display   = isSplit  ? 'inline' : 'none';
+  document.getElementById('split-divider').style.display = isSplit  ? 'block'  : 'none';
 
   scheduleRender();
 }
 
-// ── Slider wiring helper ────────────────────────────────────────
-function wireSlider(id, valId, transform, onChange) {
-  const sl = document.getElementById(id);
-  const vl = document.getElementById(valId);
-  if (!sl || !vl) { console.warn('wireSlider: missing element', id, valId); return; }
-  const update = () => {
-    const raw = parseFloat(sl.value);
-    vl.innerHTML = String(transform(raw));
-    onChange(raw);
-  };
-  sl.addEventListener('input', () => { update(); scheduleRender(); });
-  update(); // populate value span immediately
+/** Switch the view (PSF / Aperture / WFE map) and fire an immediate redraw. */
+function setView(view) {
+  state.view = view;
+  ['psf', 'aperture', 'wfe'].forEach(id => {
+    document.getElementById('btn-' + id).classList.toggle('active', state.view === id);
+  });
+  renderQueued = false; // cancel any pending frame — this change fires immediately
+  doRender();
 }
 
-// ── Boot ────────────────────────────────────────────────────────
+/**
+ * Wire a range slider to a value-display span and a state-update callback.
+ * The `format` function may return an HTML string (e.g. for superscripts).
+ * @param {string}   sliderId  Element id of the <input type="range">.
+ * @param {string}   valueId   Element id of the display <span>.
+ * @param {Function} format    (rawValue: number) → string
+ * @param {Function} onChange  (rawValue: number) → void
+ */
+function wireSlider(sliderId, valueId, format, onChange) {
+  const slider   = document.getElementById(sliderId);
+  const display  = document.getElementById(valueId);
+  if (!slider || !display) { console.warn('wireSlider: missing element', sliderId, valueId); return; }
+  const update = () => {
+    const raw = parseFloat(slider.value);
+    display.innerHTML = format(raw);
+    onChange(raw);
+  };
+  slider.addEventListener('input', () => { update(); scheduleRender(); });
+  update(); // populate display immediately
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
-  // Reset all range sliders and checkboxes to their HTML default values so
-  // browser form-restore never causes a mismatch between the slider position,
-  // the displayed value, and the simulation state.
+  // Reset form to HTML defaults — prevents browser session-restore from
+  // creating a mismatch between slider positions, display values, and state.
   document.querySelectorAll('input[type=range]').forEach(sl => { sl.value = sl.defaultValue; });
   document.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = cb.defaultChecked; });
-  // Sync select elements: read whatever the browser shows and apply to state.
   document.getElementById('sel-aperture').value  = 'newtonian';
   document.getElementById('sel-apertureR').value = 'newtonian';
   document.getElementById('sel-cmap').value      = 'inferno';
   document.getElementById('sel-npix').value      = '256';
 
-  // Detector noise
-  document.getElementById('chk-noise').addEventListener('change', e => {
-    state.noiseEnabled = e.target.checked;
-    document.getElementById('noise-controls').style.display = e.target.checked ? 'block' : 'none';
-    scheduleRender();
-  });
-  wireSlider('sl-flux',  'v-flux',  v => '10<sup>' + v.toFixed(1) + '</sup> e⁻',
-    v => { state.flux  = v; });
-  wireSlider('sl-noise', 'v-noise', v => '10<sup>' + v.toFixed(1) + '</sup> e⁻',
-    v => { state.noise = v; });
-
-  // View selector buttons (PSF / Aperture / WFE map)
-  function setView(v) {
-    state.view = v;
-    ['psf','aperture','wfe'].forEach(id => {
-      document.getElementById('btn-' + id).classList.toggle('active', state.view === id);
-    });
-    renderQueued = false;  // cancel any pending frame so the next scheduleRender fires fresh
-    doRender();
-  }
+  // ── View buttons ────────────────────────────────────────────────
   document.getElementById('btn-psf').addEventListener('click',      () => setView('psf'));
   document.getElementById('btn-aperture').addEventListener('click', () => setView('aperture'));
   document.getElementById('btn-wfe').addEventListener('click',      () => setView('wfe'));
 
-  // Mode tabs
+  // ── Mode tabs ───────────────────────────────────────────────────
   document.querySelectorAll('.mode-tabs button').forEach(b => {
     b.addEventListener('click', () => setMode(b.dataset.mode));
   });
 
-  // Mobile panel toggle
+  // ── Mobile panel toggle ─────────────────────────────────────────
   document.getElementById('toggle-panel').addEventListener('click', () => {
     document.getElementById('sidebar').classList.toggle('open');
   });
 
-  // Aperture
+  // ── Optical system LEFT ─────────────────────────────────────────
   document.getElementById('sel-aperture').addEventListener('change', e => {
     state.aperture = e.target.value; scheduleRender();
   });
+  wireSlider('sl-obscuration', 'v-obscuration',
+    v => v.toFixed(2), v => { state.obscuration = v; });
 
-  // Obscuration
-  wireSlider('sl-obscuration','v-obscuration', v=>v.toFixed(2), v=>{state.obscuration=v;});
-
-  // Right panel optical controls
+  // ── Optical system RIGHT ────────────────────────────────────────
   document.getElementById('sel-apertureR').addEventListener('change', e => {
     state.apertureR = e.target.value; scheduleRender();
   });
-  wireSlider('sl-obscurationR','v-obscurationR', v=>v.toFixed(2), v=>{state.obscurationR=v;});
+  wireSlider('sl-obscurationR', 'v-obscurationR',
+    v => v.toFixed(2), v => { state.obscurationR = v; });
 
-  // Pixel binning — simulate detector undersampling; base PSF is reused from cache
-  wireSlider('sl-sampling','v-sampling', v=>v.toFixed(0)+' ×', v=>{state.sampling=Math.round(v);});
-
-  // Aberrations LEFT
-  const aberIds = [
-    ['sl-z4','v-z4',4],['sl-z5','v-z5',5],['sl-z6','v-z6',6],
-    ['sl-z7','v-z7',7],['sl-z8','v-z8',8],['sl-z9','v-z9',9],['sl-z11','v-z11',11]
+  // ── Aberrations LEFT ────────────────────────────────────────────
+  const aberDefsL = [
+    ['sl-z4',  'v-z4',   4], ['sl-z5',  'v-z5',   5], ['sl-z6',  'v-z6',   6],
+    ['sl-z7',  'v-z7',   7], ['sl-z8',  'v-z8',   8], ['sl-z9',  'v-z9',   9],
+    ['sl-z11', 'v-z11', 11],
   ];
-  for(const [sid,vid,j] of aberIds){
-    wireSlider(sid,vid, v=>v.toFixed(2), v=>{state.coeffL[j]=v;});
-  }
-  // Aberrations RIGHT
-  const aberIdsR = [
-    ['sl-z4R','v-z4R',4],['sl-z5R','v-z5R',5],['sl-z6R','v-z6R',6],
-    ['sl-z7R','v-z7R',7],['sl-z8R','v-z8R',8],['sl-z9R','v-z9R',9],['sl-z11R','v-z11R',11]
-  ];
-  for(const [sid,vid,j] of aberIdsR){
-    wireSlider(sid,vid, v=>v.toFixed(2), v=>{state.coeffR[j]=v;});
-  }
+  for (const [sid, vid, j] of aberDefsL)
+    wireSlider(sid, vid, v => v.toFixed(2), v => { state.coeffL[j] = v; });
 
-  // Reset buttons
-  document.getElementById('btn-reset-L').addEventListener('click',()=>{
-    for(const j of Object.keys(state.coeffL)) state.coeffL[j]=0;
-    aberIds.forEach(([sid,vid])=>{ document.getElementById(sid).value=0; document.getElementById(vid).textContent='0.00'; });
-    scheduleRender();
-  });
-  document.getElementById('btn-reset-R').addEventListener('click',()=>{
-    for(const j of Object.keys(state.coeffR)) state.coeffR[j]=0;
-    aberIdsR.forEach(([sid,vid])=>{ document.getElementById(sid).value=0; document.getElementById(vid).textContent='0.00'; });
+  document.getElementById('btn-reset-L').addEventListener('click', () => {
+    for (const j of Object.keys(state.coeffL)) state.coeffL[j] = 0;
+    aberDefsL.forEach(([sid, vid]) => {
+      document.getElementById(sid).value = 0;
+      document.getElementById(vid).textContent = '0.00';
+    });
     scheduleRender();
   });
 
-  // Log/linear
-  document.getElementById('btn-log').addEventListener('click',()=>{
-    state.logScale=true;
+  // ── Aberrations RIGHT ───────────────────────────────────────────
+  const aberDefsR = [
+    ['sl-z4R',  'v-z4R',   4], ['sl-z5R',  'v-z5R',   5], ['sl-z6R',  'v-z6R',   6],
+    ['sl-z7R',  'v-z7R',   7], ['sl-z8R',  'v-z8R',   8], ['sl-z9R',  'v-z9R',   9],
+    ['sl-z11R', 'v-z11R', 11],
+  ];
+  for (const [sid, vid, j] of aberDefsR)
+    wireSlider(sid, vid, v => v.toFixed(2), v => { state.coeffR[j] = v; });
+
+  document.getElementById('btn-reset-R').addEventListener('click', () => {
+    for (const j of Object.keys(state.coeffR)) state.coeffR[j] = 0;
+    aberDefsR.forEach(([sid, vid]) => {
+      document.getElementById(sid).value = 0;
+      document.getElementById(vid).textContent = '0.00';
+    });
+    scheduleRender();
+  });
+
+  // ── Display scale ───────────────────────────────────────────────
+  document.getElementById('btn-log').addEventListener('click', () => {
+    state.logScale = true;
     document.getElementById('btn-log').classList.add('active');
     document.getElementById('btn-lin').classList.remove('active');
     scheduleRender();
   });
-  document.getElementById('btn-lin').addEventListener('click',()=>{
-    state.logScale=false;
+  document.getElementById('btn-lin').addEventListener('click', () => {
+    state.logScale = false;
     document.getElementById('btn-lin').classList.add('active');
     document.getElementById('btn-log').classList.remove('active');
     scheduleRender();
   });
 
-  // Colormap
-  document.getElementById('sel-cmap').addEventListener('change', e=>{
-    state.cmap=e.target.value; scheduleRender();
+  // ── Colormap, grid size, binning, range ─────────────────────────
+  document.getElementById('sel-cmap').addEventListener('change', e => {
+    state.cmap = e.target.value; scheduleRender();
   });
-
-  // Grid size
-  document.getElementById('sel-npix').addEventListener('change', e=>{
-    state.N=parseInt(e.target.value); psfCache.clear(); scheduleRender();
+  document.getElementById('sel-npix').addEventListener('change', e => {
+    state.N = parseInt(e.target.value); psfCache.clear(); scheduleRender();
   });
+  wireSlider('sl-sampling', 'v-sampling',
+    v => v.toFixed(0) + ' ×', v => { state.sampling = Math.round(v); });
+  wireSlider('sl-rmin', 'v-rmin',
+    v => '10<sup>' + v.toFixed(1) + '</sup>', v => { state.rangeMin = v; });
+  wireSlider('sl-rmax', 'v-rmax',
+    v => '10<sup>' + v.toFixed(1) + '</sup>', v => { state.rangeMax = v; });
 
-  // Colormap range sliders (log10 bounds)
-  wireSlider('sl-rmin','v-rmin', v=>'10<sup>'+v.toFixed(1)+'</sup>', v=>{state.rangeMin=v;});
-  wireSlider('sl-rmax','v-rmax', v=>'10<sup>'+v.toFixed(1)+'</sup>', v=>{state.rangeMax=v;});
+  // ── Detector noise ──────────────────────────────────────────────
+  document.getElementById('chk-noise').addEventListener('change', e => {
+    state.noiseEnabled = e.target.checked;
+    document.getElementById('noise-controls').style.display = e.target.checked ? 'block' : 'none';
+    scheduleRender();
+  });
+  wireSlider('sl-flux',  'v-flux',
+    v => '10<sup>' + v.toFixed(1) + '</sup> e⁻', v => { state.flux  = v; });
+  wireSlider('sl-noise', 'v-noise',
+    v => '10<sup>' + v.toFixed(1) + '</sup> e⁻', v => { state.noise = v; });
 
-  // Responsive canvas sizing
+  // ── Responsive canvas sizing ────────────────────────────────────
   const resizeCanvas = () => {
     const area = document.getElementById('viz-area');
-    const size = Math.min(
-      area.clientWidth - 40,
-      area.clientHeight - 80
-    );
-    const cvL = document.getElementById('canvas-L');
-    if (cvL) {
-      cvL.style.width  = size + 'px';
-      cvL.style.height = size + 'px';
-    }
+    const size = Math.min(area.clientWidth - 40, area.clientHeight - 80);
+    const cv   = document.getElementById('canvas-L');
+    if (cv) { cv.style.width = size + 'px'; cv.style.height = size + 'px'; }
   };
   window.addEventListener('resize', () => { resizeCanvas(); scheduleRender(); });
   resizeCanvas();
 
-  // Initial render — also re-sync all slider value spans after a microtask
-  // in case the browser restores form values after DOMContentLoaded.
+  // ── Initial render ──────────────────────────────────────────────
   scheduleRender();
-  setTimeout(() => {
-    document.querySelectorAll('input[type=range]').forEach(sl => { sl.value = sl.defaultValue; sl.dispatchEvent(new Event('input')); });
-    document.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.checked = cb.defaultChecked; cb.dispatchEvent(new Event('change')); });
-    document.getElementById('sel-aperture').value  = 'newtonian'; document.getElementById('sel-aperture').dispatchEvent(new Event('change'));
-    document.getElementById('sel-apertureR').value = 'newtonian'; document.getElementById('sel-apertureR').dispatchEvent(new Event('change'));
-    document.getElementById('sel-cmap').value      = 'inferno';   document.getElementById('sel-cmap').dispatchEvent(new Event('change'));
-    document.getElementById('sel-npix').value      = '256';       document.getElementById('sel-npix').dispatchEvent(new Event('change'));
 
-    // Pre-render WFE map into canvas-L so the canvas context is fully
-    // initialised before the user clicks "WFE map".
-    const {aperture, obscuration, coeffL, N} = state;
+  // Defer one tick so any browser form-restore completes, then re-sync
+  // all sliders and pre-render the WFE map to initialise the canvas context
+  // (avoids a blank flash on first click of "WFE map" on file:// origins).
+  setTimeout(() => {
+    document.querySelectorAll('input[type=range]').forEach(sl => {
+      sl.value = sl.defaultValue; sl.dispatchEvent(new Event('input'));
+    });
     renderWFE(
       document.getElementById('canvas-L'),
       document.getElementById('cbar-L'),
       document.getElementById('cbar-min-L'),
       document.getElementById('cbar-max-L'),
-      N, aperture, obscuration, coeffL
+      state.N, state.aperture, state.obscuration, state.coeffL
     );
-    // Restore PSF view on top.
-    doRender();
+    doRender(); // restore PSF view on top
   }, 0);
 });
 </script>

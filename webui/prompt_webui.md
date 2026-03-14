@@ -71,3 +71,24 @@ the parameter should be next the the grid parameter
 - it works for the slider but not for the select list
 > OK
 
+debug the split mode
+
+- in the split mode, open a second panel on the right with all the parameters to set the psf on the right
+- the new panel is in the middle of the image display. It should be on the right of the image display
+- the right panel is different from the left panel, if should have the design of the left panel (full height) 
+- split the image in the middle, left side show the left part of the psf with the parameters of the left panel, right side show the right part of the psf with the parameters of the right panel
+- instead resize the image, crop it to show only the left part of the psf on the left and only the right part of the psf on the right
+- bug: the left image shows the right part of the psf and the right image shows the left part of the psf, it is inverted
+- remove the white line in the middle of the image, superpose a divider on the image to show the separation between the left and right part of the psf, make sure that the divider is always in the middle of the image even when the window is resized
+- the aperture and wavefront buttons have no effect in the split mode, make sure that when click on the aperture button, the aperture image is displayed for both left and right part of the psf, and when click on the wavefront button, the wavefront image is displayed for both left and right part of the psf
+> OK
+
+debug the decomp mode
+
+- the expected behaviour of the decomp mode is to show the decomposition of the psf on the Zernike modes, the defocus image should show a psf with the defocus aberration at the defocus parameter value and all the other aberration to a zero value, the coma image should show a psf with the coma aberration at the coma parameter value and all the other aberration should be removed ...
+- reduce the size of the image in the decomp mode to have a better visibility of the different modes
+- reorganize image: 4 columns 2 lines
+> OK
+
+## Phase 3: Refinement
+

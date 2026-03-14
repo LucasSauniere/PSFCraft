@@ -55,13 +55,19 @@ Uncaught TypeError: can't access property 0, cm[lo] is undefined
 - change the behaviour, goal off sampling is to show the effect of the detector undersampling, not to oversanple the psf (which cause performace issue by the way).
 the parameter should be next the the grid parameter
 > OK
-
-TODO:
-- debug the split mode
-- debug the decpmp mode
-- on the bottom bar, Peak SNR always show 1, change the psf normalization to have an integrated flux of 1, so that the peak value is the SNR for a noiseless detector
-- feature: diplay the apperture image
-- feature: add button to swith between PSF and wavefront display
+- on the bottom bar, Peak SNR always show 1, change the psf normalization to have an integrated flux of 1, so that the peak value is not always 1, rename it to Peak value
+> OK
+- feature: add a button to display the aperture image
+- feature: add button to display the wavefront map
+- issue1: when click on aperture, display the aperture image but there is no PSF button, clicking again on apperture, the PSF image is displayed. This is confusing, change the behaviour to have 3 buttons: PSF, aperture and wavefront, clicking on each button display the corresponding image
+  issue2: when click on the wavefront button, the aperture image is displayed and not the wavefront image
+> OK
 - feature: simple detector noise: checkbox, default unchecke when check + slider gaussian noise level in e- + slider flux level (to normalize the psf to the flux level) also e-
+- the image was moved in the left panel and is not in the main canvas anymore
+- the image is not square anymore
+> OK
+- when reload the page, the parameters used to simulate the image are reset but the parameters value displayed next to the sliders are not updated, this is confusing, make sure that when the page is reloaded, the parameters value displayed next to the sliders are updated to match the default parameters used for the simulation
+- ok except for Aperture, Colormap and Grid size, the value next to the sliders are not updated on page reload
+- it works for the slider but not for the select list
+> OK
 
-+ phase 3: Refinement

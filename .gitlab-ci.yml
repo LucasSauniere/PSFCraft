@@ -29,12 +29,14 @@ test:
     - test
     expire_in: 1 day
   rules:
-    - if: $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH != "main"
 
 pages:
   stage: deploy
   script:
   - make build
+  - mkdir -p public/webui
+  - cp webui/psfcraft-webui.html public/webui/index.html
   artifacts:
     paths:
     - public

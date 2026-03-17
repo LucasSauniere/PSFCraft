@@ -10,11 +10,35 @@ from poppy import radial_profile
 import logging
 _log = logging.getLogger('psfcraft')
 
+import warnings
+warnings.filterwarnings('ignore', category=UserWarning, module='pysynphot')
+warnings.filterwarnings('ignore', message='.*pkg_resources is deprecated.*')
+
+try : 
+    import pysynphot as S
+except ImportError as e:
+    _log.error("pysynphot is not installed. Please install it to use PSF generation with polychromatic sources.")
+
 from multiprocessing import Pool, cpu_count
+from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
+
+from psfcraft.constants import FILTER_Y_CUTS,FILTER_J_CUTS,FILTER_H_CUTS
 
 import os
 # Environment variable pointing where the datasets and models are stored.
-global_path = "/datadec/cppm/sauniere/"
+
+import subprocess
+try:
+    subprocess.check_output('nvidia-smi')
+    on_gpu = True
+    global_path = os.environ.get('GLOBAL_PATH')
+except Exception:
+    on_gpu = False
+    # print('No Nvidia GPU in system!')
+    global_path = "/datadec/cppm/sauniere/"
+    # print(f'Setting global_path to local path : {global_path}')
+
+# global_path = "/renoir/sauniere/Desktop/Thesis/Modules/psfcraft/data"
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)
@@ -29,20 +53,70 @@ from tqdm import tqdm
 
 import h5py
 
+def get_filter_bounds(filter_name):
+    if filter_name == 'Y':
+        return FILTER_Y_CUTS
+    elif filter_name == 'J':
+        return FILTER_J_CUTS
+    elif filter_name == 'H':
+        return FILTER_H_CUTS
+    else : 
+        raise ValueError(f"Unknown filter name: {filter_name}. Please use 'Y', 'J', or 'H'.")
+    # else:
+    #     try :
+    #         if type(filter_bounds) is list : 
+    #             return filter_bounds
+    #     except NameError:
+    #         raise ValueError(f"Unknown filter name: {filter_name} / filter_bounds not defined. Please use 'Y', 'J', or 'H' or provide a list of bounds.")
+
+def build_wfe_budget(radial_budget = [0,100,50,36,18,9,5]):
+    """
+    Builds the wavefront error budget for the PSF generation.
+    The budget is defined as a list of integers, where each integer
+    represents the wavefront error in nanometers for a specific
+    radial distance from the center of the PSF.
+    Each integer in the radial_budget list will be repeated in the output, i times where i is the index of the integer in the list.
+    Args:
+        radial_budget (list): List of integers representing the wavefront error budget.
+    Returns:
+        list: A list of integers representing the wavefront error budget for the PSF generation.
+    """
+    WFE_BUDGET = []
+    for i, budget in enumerate(radial_budget):
+        WFE_BUDGET.extend([budget] * (i + 1))
+    return WFE_BUDGET
+
+def build_polychromatic_star(temperature: float, filter_name: str, sampling: int) -> dict:
+    """
+    Builds a polychromatic star model using a black body spectrum.
+
+    Args:
+        temperature (float): The temperature of the star in Kelvin.
+        filter_name (str): Name of the photometric filter used to determine wavelength bounds.
+        sampling (int): Number of wavelength samples within the filter bandpass.
+
+    Returns:
+        dict: Dictionary with keys ``wavelengths`` (array, metres) and ``weights``
+            (array, spectral flux density from a black-body at *temperature*).
+    """
+    bb = S.BlackBody(temperature)
+    bounds = get_filter_bounds(filter_name)
+    wavelengths = np.linspace(bounds[0],bounds[1],sampling) * 10  # Convert nm to Angstroms
+    source = {'wavelengths': wavelengths*1e-10, 'weights' : bb(wavelengths)} # bb requires wavelengths in Angstroms
+    # Returned wavelengths are in meters, for psf computation.
+    return source
+
 ############################### DICTIONNARIES ###############################
 
 # Optical aberrations names given following the Noll indexation
 Optical_aberration_names = [ name.title() for name in [
     'piston', 'tip', 'tilt', 'defocus', 'oblique astigmatism', 'vertical astigmatism', 'vertical coma', 'horizontal coma',
-    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism',
-    'oblique secondary astigmatism', 'vertical quadrafoil', 'oblique quadrafoil', 'horizontal secondary coma',
-    'vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 'secondary spherical',
-    'oblique tertiary astigmatism', 'vertical tertiary astigmatism', 'oblique secondary quadrafoil',
-    'vertical secondary quadrafoil', 'vertical tertiary coma', 'horizontal tertiary coma', 'vertical tertiary trefoil',
-    'horizontal tertiary trefoil', 'tertiary spherical', 'vertical quaternary astigmatism', 'oblique quaternary astigmatism',
-    'horizontal quaternary coma', 'vertical quaternary coma', 'horizontal quaternary trefoil', 'vertical quaternary trefoil',
-    'quaternary spherical'
-]]
+    'vertical trefoil', 'oblique trefoil', 'primary spherical', 'vertical secondary astigmatism','oblique secondary astigmatism', 
+    'vertical quadrafoil', 'oblique quadrafoil', 
+
+    'horizontal secondary coma','vertical secondary coma', 'horizontal secondary trefoil', 'vertical secondary trefoil', 
+    'horizontal pentafoil','vertical pentafoil',
+]]+30*[""]
 Aberrations_abbreviations = [('Vertical','V.'),('Horizontal','H.'),('Oblique','Ob.'),
                          ('Primary','1st'),('Secondary','2nd'),('Tertiary','3rd'),('Quaternary','4th'),
                          ('Astigmatism','Astig.'),('Coma','Coma'),
@@ -81,14 +155,7 @@ def generate_coefficients(wfe_budget, sec_factor=1.0):
 
 ############################### MAIN HANDLERS ###############################
 
-# def optical_system_initiator(self):
-#     import importlib
-#     func_obj = importlib.import_module('psfcraft_core.'+self.optics_name)
-#     self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
-#                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
-#                 wfe_coefficients=[0.])
-        
-def psf_computation(object, wfe_budget, source, sampling_wl):
+def psf_computation(object, wfe_coefs):
     """
     Computes the Point Spread Function (PSF) of an optical system.
 
@@ -96,27 +163,24 @@ def psf_computation(object, wfe_budget, source, sampling_wl):
     ----------
     object : object
         Optical system object.
-    wfe_budget : list
-        List of the WFE budget for each Zernike coefficient.
-    source : float
-        Wavelength of the source.
-    sampling_wl : float or None
-        Sampling wavelength for the spectra. None for monochromatic sources.
+    wfe_coefs : array
+        List of the WFE coefficients for each Zernike Polynomial.
+        Each coefficient should be given in meters.
 
     Returns
     -------
     tuple
         Tuple containing the WFE budget, PSF for the source and PSF for the background.
     """
-    object.wfe_coefficients = wfe_budget
-    if sampling_wl is not None: 
+    object.wfe_coefficients = wfe_coefs
+    if type(object.source) != float: 
         # Then polychromatic case
-        psfs = [psf_sup,psf_sub] = object.calc_psf(source=source)
+        psfs = [psf_sup,psf_sub] = object.calc_psf(source=object.source,oversample=object.detector_oversample)
         pass
     else : 
-        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=source)
+        psfs = [psf_sup,psf_sub] = object.calc_psf(monochromatic=object.source,oversample=object.detector_oversample)
     
-    return wfe_budget,psf_sup.data,psf_sub.data
+    return wfe_coefs,psf_sup.data,psf_sub.data
 
 def psf_computation_parallel(args):
     """
@@ -152,10 +216,6 @@ class PSF_Generator:
         List of the Wavefront Error (WFE) budget for each Zernike coefficient.
     source : float or list, optional
         Wavelength of the monochromatic source in nanometers or a list specifying the type of random spectral source.
-    filter : None, str or list, optional
-        Filter used for the PSFs. Options: None, 'VIS', 'Y', 'J', 'H', 'Ks', 'H+Ks', 'Y+J+H+Ks', or [lower_bound, upper_bound] in nm.
-    sampling_wl : None, int or str, optional
-        Sampling wavelength for the spectra in nanometers. Defaults to None. Can be set to "non-linear".
 
     Attributes
     ----------
@@ -167,11 +227,11 @@ class PSF_Generator:
 
     Methods
     -------
-    __init__(optics_name, optics_version, size_psf, N_psfs, wfe_budget, source, filter, sampling_wl)
+    __init__(optics_name, optics_version, size_psf, N_psfs, wfe_budget, source, )
         Initializes the PSF_Generator with specified parameters.
     optical_system_initiator()
         Initiates the optical system using psfcraft_core.
-    simulate_single_psf(wfe_budget, source, sampling_wl)
+    simulate_single_psf(wfe_budget, source)
         Simulates a single PSF.
     simulate_worst_psf()
         Returns the PSF with maximum coefficients.
@@ -192,11 +252,12 @@ class PSF_Generator:
     # WFE_BUDGET = [0, 100,100, 50,50,50, 35,35,35,35]
 
     SOURCE_DEFAULT = 1e-6
-    CHROMATISM = 'mono'
     
     FILTER_DEFAULT = None
     SAMPLING_WL_DEFAULT = None
 
+    DETECTOR_OVERSAMPLING = 4 # Oversampling factor for the PSFs, default is 4
+    FOV_ARCSEC = None  # Add this parameter
 
     def __init__(self, 
                 optics_name = OPTICS_NAME_DEFAULT,
@@ -209,11 +270,9 @@ class PSF_Generator:
                 wfe_budget = WFE_BUDGET,
                 
                 source = SOURCE_DEFAULT, 
-                chromatism = CHROMATISM,
-
-                filter = FILTER_DEFAULT, 
-                sampling_wl = SAMPLING_WL_DEFAULT 
                 
+                detector_oversampling = DETECTOR_OVERSAMPLING, # Oversampling factor for the PSFs, default is 6
+                fov_arcsec = FOV_ARCSEC,
                 ):
 
 
@@ -222,41 +281,70 @@ class PSF_Generator:
         self.optics_primary_radius = float(optics_primary_radius)
         self.optics_secondary_radius = float(optics_secondary_radius)
 
-        self.path = get_path_data(self.optics_name, self.optics_version)
-
         self.size_psf = int(size_psf)
         self.N_psfs = int(N_psfs)
         self.wfe_budget = wfe_budget # Should be given in nanometers
         self.N_orders = len(wfe_budget) # Number of Zernike coefficients but also the maximum order of Zernike polynomials in Noll's indexation.
 
         self.source = source
-        self.filter = filter
-        self.sampling_wl = sampling_wl # Should be given in nanometers
 
-        self.chromatism = chromatism
+        self.detector_oversampling = detector_oversampling
+        self.fov_arcsec = fov_arcsec 
+        
+        self.chromatism = 'mono' if type(self.source) == float else 'poly' # If the source is a float, then it is monochromatic, otherwise it is polychromatic.
         if self.chromatism == 'poly':
-            self.sampling_wl = sampling_wl
+            try : # Only works with a dictionary source that contains 'temperature', 'filter' and 'sampling'
+                self.temperature_star = self.source['temperature']
+                self.filter_name = self.source['filter']
+                self.sampling_wl = self.source['sampling']
+            except KeyError as e:
+                raise ValueError(f"Missing key in source dictionary: {e}")
         else : 
             self.source = float(self.source)
+
+        self.path = get_path_data(self.optics_name, self.optics_version)
 
         self.obj = None
         self.optical_system_initiator()
 
+
+    def get_custom_fov(self):
+        """Pickle-safe method to return custom FOV"""
+        return self.fov_arcsec if self.fov_arcsec is not None else self.obj._get_default_fov()
+
     def optical_system_initiator(self):
         # import importlib
         from psfcraft import psfcraft_core
-        # func_obj = importlib.import_module('psfcraft_core'+self.optics_name)
         func_obj = getattr(psfcraft_core, self.optics_name)
         self.obj = func_obj(name=self.optics_name, version=self.optics_version, 
-                 primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
-                 wfe_coefficients=[0.])
+                primary_radius=self.optics_primary_radius,secondary_radius=self.optics_secondary_radius,
+                wfe_coefficients=[0.],
+                detector_oversample=self.detector_oversampling
+        )
+
+        # Handle polychromatic source properly
+        if self.chromatism == 'poly':
+            if not hasattr(self, 'temperature_star') or not hasattr(self, 'filter_name') or not hasattr(self, 'sampling_wl'):
+                raise ValueError("Missing polychromatic source parameters.")
+            else :
+                self.obj.source = build_polychromatic_star(
+                    self.temperature_star, 
+                    self.filter_name, 
+                    self.sampling_wl
+                )
+        else:
+            self.obj.source = self.source
+
+        # Use the class method instead of lambda
+        if self.fov_arcsec is not None:
+            self.obj._get_default_fov = self.get_custom_fov
+
 
     def filename_builder(self,extension):
         """
         Builds the filename of the PSFs, containing all the parameters AND the extension.
         Should be called inside each method that writes a file.
         """
-        # print(self.chromatism)
         # Name of the file containing the PSFs
         filename_psfs = None
         filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
@@ -266,9 +354,11 @@ class PSF_Generator:
         filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
         
         if self.chromatism == 'poly':
-            filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+            # filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+            pass
         else : 
-            wavelength_format = str(int(self.source*1e9))
+            wavelength_format = str(int(round(self.source * 1e9)))
+            # wavelength_format = str(int(self.source*1e9))
             # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
             filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
 
@@ -297,25 +387,22 @@ class PSF_Generator:
                 return True
         return False
 
+
     def simulate_single_psf(self,
-                            wfe_budget=[0],
-                            source=1e-6,
-                            sampling_wl=None,
+                            wfe_coefs=[0],
                             ):
-        wfe_budget,psf_sup,psf_sub = psf_computation(self.obj,
-                                                    wfe_budget,
-                                                    source,
-                                                    sampling_wl)
+        wfe_coefs,psf_sup,psf_sub = psf_computation(self.obj,
+                                                    wfe_coefs,
+                                                    )
         
-        return wfe_budget,psf_sup,psf_sub
+        return wfe_coefs,psf_sup,psf_sub
 
     def simulate_worst_psf(self):
         """
         Returns the PSF with all maximum coefficients.
         """
-        return self.simulate_single_psf(wfe_budget=self.wfe_budget,
-                                 source=self.source,
-                                sampling_wl=self.sampling_wl)[1:]
+        return self.simulate_single_psf(wfe_coefs=np.array(self.wfe_budget)*1e-9,
+                                 )[1:]
 
     def write_database_hdf5(self):
         self.file_extension = ".hdf5"
@@ -332,34 +419,46 @@ class PSF_Generator:
 
         if not(self.existing_file()):
 
+            psf_wo_aberration = psf_computation(self.obj,[0])[1] # second argument is the psf and first one is the weights
+            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
+    
+            # Initialize arrays to store all PSFs and weights
             all_psfs = np.zeros([self.N_psfs, self.size_psf, self.size_psf])
-            all_psfs_oversamp = np.zeros([self.N_psfs, int(4*self.size_psf), int(4*self.size_psf)])
+            all_psfs_oversamp = np.zeros([self.N_psfs, int(self.detector_oversampling*self.size_psf), int(self.detector_oversampling*self.size_psf)])
             all_weights = np.zeros([self.N_psfs,self.N_orders])
 
             # items = [(self.size_psf,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source) for _ in range(self.N_psfs)]
-            items = [(self.obj,generate_coefficients(self.wfe_budget, sec_factor=1.0),self.source,self.sampling_wl) for _ in range(self.N_psfs)]
+            items = [(self.obj,generate_coefficients(self.wfe_budget, sec_factor=1.0)) for _ in range(self.N_psfs)]
 
-            with Pool(cpu_count()-1) as pool :
-                results = list(tqdm(pool.imap(psf_computation_parallel, items),total=self.N_psfs))
-
-                for i,result in enumerate(results):
-                    all_weights[i] , all_psfs_oversamp[i], all_psfs[i] = result
-
-            # full_filename_psfs = os.path.join(self.path,self.filename_psfs+ ".hdf5")
+            if self.chromatism == "poly":
+                with ThreadPoolExecutor(max_workers=cpu_count()-1) as executor:
+                    futures = [executor.submit(psf_computation_parallel, item) for item in items]
+                    results = [future.result() for future in tqdm(futures, total=self.N_psfs)]
+                
+                for i, result in enumerate(results):
+                    all_weights[i], all_psfs_oversamp[i], all_psfs[i] = result
+            else:
+                # Your existing Pool code
+                with Pool(cpu_count()-1) as pool:
+                    results = list(tqdm(pool.imap(psf_computation_parallel, items), total=self.N_psfs))
+                
+                for i, result in enumerate(results):
+                    all_weights[i], all_psfs_oversamp[i], all_psfs[i] = result
 
             self.spectral_types = None # To implement
-
-            psf_wo_aberration = psf_computation(self.obj,[0], self.source,self.sampling_wl )[1] # second argument is the psf and first one is the weights
-            psf_wo_aberration = psf_wo_aberration.astype(np.float32)
             
-            # print('type psf no aberration : ',type(psf_wo_aberration))
-            # Need to save this psf_wo_aberration in the hdf file
             print("\nComputation finished !")
             print("Saving the PSFs in ",self.filepath)
 
             with h5py.File(self.filepath, 'w') as hf:
                 # Creating metadata group
                 metadata_group = hf.create_group("METADATA")
+
+                # Instrument parameters
+                for key,unit in zip(['optics_name', 'optics_version', 'optics_primary_radius', 'optics_secondary_radius'],2*['str']+2*['m']):
+                    metadata_group.create_dataset(key, data=getattr(self, key))
+                    metadata_group[key].attrs['unit'] = unit
+    
                 metadata_group.create_dataset('PSF_wo_aberration', data=psf_wo_aberration)
 
                 metadata_group.create_dataset('size_psf', data=self.size_psf)
@@ -382,11 +481,11 @@ class PSF_Generator:
                     metadata_group.create_dataset('sampling_wl', data=self.sampling_wl)
                     metadata_group['sampling_wl'].attrs['unit'] = 'nanometers'
 
-                    if isinstance(self.sampling_wl, list) and self.sampling_wl == 'non-linear':
-                        metadata_group.create_dataset('wavelengths_source', data=self.source_wavelength)
-                        metadata_group['wavelengths_source'].attrs['unit'] = 'nanometers'
+                    metadata_group.create_dataset('filter_name', data=self.filter_name)
+                    metadata_group['filter_name'].attrs['unit'] = 'str'
 
-                    metadata_group.create_dataset('spectral_types', data=self.spectral_types)
+                    metadata_group.create_dataset('temperature_star', data=self.temperature_star)
+                    metadata_group['temperature_star'].attrs['unit'] = 'Kelvin'
 
                 else:
                     # Monochromatic source case
@@ -399,16 +498,16 @@ class PSF_Generator:
                 data_group.create_dataset('all_psfs', data=all_psfs)
                 data_group.create_dataset('all_weights', data=all_weights)
 
-                if self.chromatism == 'poly':
-                    # Creating unitary group
-                    unitary_group = hf.create_group("UNITARY")
-                    unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
-                    unitary_group.create_dataset('spectral_types', data=self.spectral_types)
+                # if self.chromatism == 'poly':
+                #     # Creating unitary group
+                #     unitary_group = hf.create_group("UNITARY")
+                #     unitary_group.create_dataset('sampling_wl', data=self.sampling_wl)
+                #     unitary_group.create_dataset('spectral_types', data=self.spectral_types)
 
             print("\nDataset successfully saved !\n")
         else : 
             print("Can't write in the BDD, it already exists.")
-            exit()
+            # exit()
 
 # def single_noise_add(img,SNR):
 #     """
@@ -522,27 +621,6 @@ class PSF_Reader:
         if not os.path.exists(self.filepath):
             raise FileNotFoundError(f"File not found: {self.filepath}")
 
-        # # Replaced with load_metadata method 
-        # file = h5py.File(self.filepath, 'r')
-
-        # self.size_psf = file['METADATA']['size_psf'][()]
-        # self.min_J = 1
-        # self.N_orders = file['METADATA']['n_orders'][()] - self.min_J
-        # self.n_psfs = file['METADATA']['n_psfs'][()]
-        # self.max_J = file['METADATA']['max_J'][()]
-        # self.wfe_budget = file['METADATA']['wfe_budget'][()]
-        # self.chromatism = file['METADATA']['chromatism'][()]
-
-        # if self.chromatism == 'poly':
-        #     self.sampling_wl = file['METADATA']['sampling_wl'][()]
-        # else:
-        #     self.source = file['METADATA']['wavelength'][()]
-
-        # self.psf_wo_aberration = file['METADATA']['PSF_wo_aberration'][()]
-
-        # if file.__bool__():
-        #     file.close()
-
         self.load_metadata()
 
     def load_metadata(self):
@@ -572,9 +650,11 @@ class PSF_Reader:
         file = h5py.File(self.filepath, 'r')
         step = int(1/self.scale) # To extract only a part of the database respecting the scale.
         if self.oversampled : 
-            psfs,weights = file['DATA']['all_psfs_oversamp'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs_oversamp'][()],file['DATA']['all_weights'][()]
         else : 
-            psfs,weights = file['DATA']['all_psfs'][()][::step],file['DATA']['all_weights'][()][::step]
+            psfs_dataset,weights_dataset = file['DATA']['all_psfs'][()],file['DATA']['all_weights'][()]
+        psfs = psfs_dataset[::step]
+        weights = weights_dataset[::step]
 
         if file.__bool__():
             file.close()
@@ -583,6 +663,8 @@ class PSF_Reader:
     def normalization(self, X, X_noisy, Y, Y_abs, norm_psf='min_max', norm_weights='max'):
         """
         Normalize the data with different methods and return normalized PSFs and weights.
+        By default it is min-max normalization for psfs and max for weights.
+        The normalization is saved in a dictionary for later use.
 
         Parameters
         ----------
@@ -643,6 +725,7 @@ class PSF_Reader:
         weights = weights[:, 1:]  # We remove the first column which is the piston
 
         if noise is not None:
+            print(f"Adding noise with SNR = {noise} dB to the PSFs.")
             psfs_noisy = self.noisy_data(psfs, SNR=noise)
         else:
             psfs_noisy = np.zeros(psfs.shape)

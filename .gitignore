@@ -2,12 +2,16 @@
 psfcraft.egg-info/
 __pycache__/
 psfcraft/__pycache__/
+.venv/
 *.pyc
 *.pyo
 *.pyd
 *.pyz
 *.pyw
 *.pyc
+
+data/
+data/*
 
 *.egg-info
 
@@ -51,7 +55,6 @@ build/
 docs/_build/
 dist/
 psfcraft.egg-info/
-shell.nix
 commit_comments.txt
 
 # mkdocs build files

@@ -28,14 +28,15 @@ class GenericTelescope(poppy.instrument.Instrument):
 
     options = {}
     filter_list = None
-    pixelscale = 0.025
+    pixelscale = 0.298
 
     wfe_coefficients = None
 
 
     def __init__(self, name=name, version=version,
                  primary_radius=None,secondary_radius=None,
-                #  *args, **kwargs,
+                 detector_oversample=None,
+                 *args, **kwargs,
                  ):
         # super().__init__(name=name, version=version,  
         #                  primary_radius=primary_radius,secondary_radius=secondary_radius,
@@ -87,6 +88,8 @@ class GenericTelescope(poppy.instrument.Instrument):
         self._detector = None
         # self._detector_npixels = 2048
 
+        self.detector_oversample = detector_oversample
+
         ###############
 
     def __str__(self):
@@ -108,7 +111,7 @@ class GenericTelescope(poppy.instrument.Instrument):
         
 
     def _get_optical_system(self, fft_oversample=2, detector_oversample=None,
-                            fov_arcsec=2, fov_pixels=None, options=None):
+                            fov_arcsec=None, fov_pixels=None, options=None):
         """ Return an OpticalSystem instance corresponding to the instrument as currently configured.
 
         When creating such an OpticalSystem, you must specify the parameters needed to define the
@@ -144,6 +147,8 @@ class GenericTelescope(poppy.instrument.Instrument):
                                               # into the FITS header for each PSF.
 
         if options is None: options = self.options
+        # print(detector_oversample)
+        # detector_oversample = self.detector_oversample
         if detector_oversample is None: detector_oversample = fft_oversample
 
         _log.debug("Oversample: %d  %d " % (fft_oversample, detector_oversample))
@@ -248,15 +253,20 @@ class NewtonianTelescope(GenericTelescope):
 
     wfe_coefficients = [0.]
 
+    detector_oversample = 6
+
     def __init__(self, 
                  name=name, version=version, 
                  primary_radius=primary_radius,secondary_radius=secondary_radius,
+                 detector_oversample = detector_oversample,
                  wfe_coefficients=wfe_coefficients,
                  *args, **kwargs
                  ):
         
         super().__init__(name=name, version=version,  
                          primary_radius=primary_radius,secondary_radius=secondary_radius,
+                         detector_oversample = detector_oversample,
+                        #  fov_arcsec = 12,
                          *args, **kwargs) 
         
         self.name = name 
@@ -265,7 +275,8 @@ class NewtonianTelescope(GenericTelescope):
         self.primary_radius = primary_radius
         self.secondary_radius = secondary_radius
 
-        self.pixelscale = 0.05 # arcsec/pixel
+        # self.pixelscale = 0.05 # arcsec/pixel
+        self.pixelscale = 0.298 # arcsec/pixel
         # self.pixelscale = 2/32 # arcsec/pixel for a 2 arcsec fov
 
         self.wfe_coefficients = wfe_coefficients
@@ -284,11 +295,35 @@ class NewtonianTelescope(GenericTelescope):
 
     def _get_default_fov(self):
         """ Return default FOV in arcseconds """
-        # return self.pixelscale*32 # default for all versions
+        # return self.pixelscale*16 # default for all versions
         return self.pixelscale*32 # default for all versions
+        # return self.pixelscale*128 # default for all versions
 
     def _validate_config(self, **kwargs):
         """
         Validate instrument config for NIP
         """
         return super(NewtonianTelescope, self)._validate_config(**kwargs)
+    
+
+    def _get_optical_system(self, fft_oversample=2, detector_oversample=None,
+                            fov_arcsec=None, fov_pixels=None, options=None, **kwargs):
+        """
+        Override to force detector oversampling
+        """
+        # Force detector_oversample to our stored value
+        if detector_oversample is None:
+            detector_oversample = self.detector_oversample
+            
+        # Force fov_arcsec if not provided
+        if fov_arcsec is None:
+            fov_arcsec = self._get_default_fov()
+            
+        return super()._get_optical_system(
+            fft_oversample=fft_oversample,
+            detector_oversample=detector_oversample,
+            fov_arcsec=fov_arcsec,
+            fov_pixels=fov_pixels,
+            options=options,
+            **kwargs
+        )

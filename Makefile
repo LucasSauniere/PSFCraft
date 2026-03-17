@@ -5,6 +5,8 @@ pre-build:
 	cp LICENSE.md docs/
 	cp -r images docs/
 	cp notebooks/*.ipynb docs/
+	mkdir -p public/webui
+	cp webui/psfcraft-webui.html public/webui/index.html
 
 build: clean pre-build
 	mkdocs build

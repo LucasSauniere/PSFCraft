@@ -8,10 +8,10 @@ OPTICS_PRIMARY_RADIUS = 0.5
 OPTICS_SECONDARY_RADIUS = 0.1
 
 SIZE_PSF = 32
-N_PSFS = int(1e5)
-# WFE_BUDGET = [0, 100,100, 50,50,50]
-# WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36, 18,18,18,18,18]
-WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36, 18,18,18,18,18, 9,9,9,9,9,9, 5,5,5,5,5,5,5]
+N_PSFS = int(1e4)
+WFE_BUDGET = [0, 100,100, 50,50,50]
+# WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36]
+# WFE_BUDGET = [0, 100,100, 50,50,50, 36,36,36,36, 18,18,18,18,18, 9,9,9,9,9,9, 5,5,5,5,5,5,5]
 
 # The default source size in meters.
 SOURCE_DEFAULT = 1e-6
@@ -24,6 +24,10 @@ FILTER_DEFAULT = None
 # The default wavelength sampling, in meters. If None, uses the default 
 # for the specified optics.
 SAMPLING_WL_DEFAULT = None
+
+# import poppy
+# poppy.conf.use_multiprocessing = True
+# poppy.conf.use_fftw = True
 
 if __name__=="__main__":
     # step = 2e-7

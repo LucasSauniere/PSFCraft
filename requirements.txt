@@ -1,9 +1,13 @@
 numpy
 pandas
 poppy
-mkdocs
-mkdocs-material
-mkdocstrings
-mkdocs-jupyter
-mkdocstrings-python
+# mkdocs
+# mkdocs-material
+# mkdocstrings
+# mkdocs-jupyter
+# mkdocstrings-python
 h5py
+pysynphot
+astropy
+matplotlib
+scipy

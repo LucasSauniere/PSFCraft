@@ -14,7 +14,10 @@ secondary_radius = DIAMETER_SECONDARY_MIRROR / 2
 size_psf = 16
 num_psfs = int(1e4)
 # wfe_budget = [0, 100,100, 50,50,50]
-wfe_budget = build_wfe_budget([0, 0, 50, 36, 18, 9])
+# wfe_budget = build_wfe_budget([0, 100, 50, 36, 18, 9])
+wfe_budget = [0,1000,1000,\
+                500,100,100,\
+                    50,50,50,50]
 
 # # The default source size in meters, for a monochromatic source.
 # source = 6e-7
@@ -23,7 +26,7 @@ wfe_budget = build_wfe_budget([0, 0, 50, 36, 18, 9])
 
 detector_oversampling = 6
 fov_arcsec = size_psf * DETECTOR_PIXEL_SCALE  # Explicitly set FOV in arcseconds
-spectrum_sampling = 20
+spectrum_sampling = 10
 
 if __name__=="__main__":
 

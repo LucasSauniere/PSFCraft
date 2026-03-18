@@ -1,8 +1,22 @@
-image: python:3.9-buster
+image: python:3.13-trixie
 
 before_script:
+  # System libraries mirroring shell.nix buildInputs
+  # (required for native extensions: numpy/h5py/hdf5/zlib/bzip2/openssl/…)
   - apt-get update -y
-  - pip install -r requirements.txt
+  - apt-get install -y --no-install-recommends
+      libhdf5-dev
+      zlib1g-dev
+      libbz2-dev
+      libffi-dev
+      libssl-dev
+      libreadline-dev
+      libncurses5-dev
+      curl
+      git
+  # Install project + docs extras declared in pyproject.toml [project.optional-dependencies]
+  - pip install --upgrade pip
+  - pip install -e ".[dev]"
 
 test:
   stage: test
@@ -15,12 +29,14 @@ test:
     - test
     expire_in: 1 day
   rules:
-    - if: $CI_COMMIT_REF_NAME != $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH != "main"
 
 pages:
   stage: deploy
   script:
   - make build
+  - mkdir -p public/webui
+  - cp webui/psfcraft-webui.html public/webui/index.html
   artifacts:
     paths:
     - public

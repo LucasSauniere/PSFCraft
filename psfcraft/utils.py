@@ -86,16 +86,18 @@ def build_wfe_budget(radial_budget = [0,100,50,36,18,9,5]):
         WFE_BUDGET.extend([budget] * (i + 1))
     return WFE_BUDGET
 
-def build_polychromatic_star(temperature,filter_name,sampling):
+def build_polychromatic_star(temperature: float, filter_name: str, sampling: int) -> dict:
     """
     Builds a polychromatic star model using a black body spectrum.
 
     Args:
         temperature (float): The temperature of the star in Kelvin.
-        bounds (tuple): The wavelength bounds for the simulation in meters.
+        filter_name (str): Name of the photometric filter used to determine wavelength bounds.
+        sampling (int): Number of wavelength samples within the filter bandpass.
 
     Returns:
-        dict: A dictionary containing the wavelengths and weights for the star model. (wavelengths in meters)
+        dict: Dictionary with keys ``wavelengths`` (array, metres) and ``weights``
+            (array, spectral flux density from a black-body at *temperature*).
     """
     bb = S.BlackBody(temperature)
     bounds = get_filter_bounds(filter_name)

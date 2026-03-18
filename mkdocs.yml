@@ -7,9 +7,11 @@ use_directory_urls: false
 
 # Theming
 theme:
-  name: material
+  name: mkdocs
   custom_dir: overrides
   language: en
+  color_mode: auto
+  user_color_mode_toggle: true
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -41,6 +43,7 @@ nav:
   - PSFCraft in Action:
     - Introduction: Introduction_PSFCraft.ipynb
     - Encircled Energy Study: EncircledEnergy_Study.ipynb
+  - WebUI: webui.md
   - API: api.md
   - People: people.md
   - Publications: publications.md

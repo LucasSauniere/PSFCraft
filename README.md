@@ -1,99 +1,234 @@
-# PSFCraft : Python Module for Point Spread Function (PSF) Simulation
+# PSFCraft
 
-## Overview
+> **Python library for Point Spread Function (PSF) simulation of Newtonian telescopes**
 
-**psfcraft** is a Python module designed to facilitate Point Spread Function (PSF) simulation and analysis. Whether you're working with optical systems, astronomical data, or any field requiring precise image analysis, psfcraft provides an intuitive and versatile toolkit. It allows you to create, modify, analyze, and visualize PSFs for various applications.
+PSFCraft lets you generate physically accurate PSFs in a few lines of Python — with full
+control over aperture geometry, wavefront aberrations (Zernike polynomials), pixel scale,
+field of view, and broadband spectral weighting. It is built on top of
+[POPPY](https://poppy-optics.readthedocs.io/) and is designed for astronomers, optical
+engineers, and anyone building ML datasets from simulated telescope images.
 
-![image info](images/Zernike_PSF_Line.png)
+![Zernike PSF line](images/Zernike_PSF_Line.png)
+
+---
+
+## TL;DR
+
+```python
+import psfcraft
+
+tel = psfcraft.NewtonianTelescope(version="1_3")
+tel.pixelscale = 0.1   # arcsec/pixel
+psf = tel.calc_psf(monochromatic=1e-6, fov_pixels=64)
+psfcraft.display_psf(psf)
+```
+
+---
+
+## Motivation
+
+Simulating a realistic telescope PSF requires modelling many interacting effects: aperture
+shape and spider struts, Zernike wavefront errors, diffraction, and spectral weighting for
+broadband sources. PSFCraft wraps the rigorous Fourier-optics engine of POPPY and packages
+it into a clean, high-level API tailored to Newtonian/Cassegrain-style telescope geometries
+(originally developed for the [Euclid space mission](https://www.euclid-ec.org/)).
+
+---
 
 ## Features
 
-- **PSF Generation**: Create accurate PSFs for optical systems with various apertures, wavelengths, and aberrations.
+- **Ready-made telescope models** — preconfigured Newtonian apertures (circular, with 3/4/5-arm
+  spider variants, adjustable secondary obstruction)
+- **Zernike wavefront error injection** — pass a coefficient vector (Noll indexing, in metres
+  RMS) to simulate any combination of tip, tilt, defocus, astigmatism, coma, trefoil, …
+- **Monochromatic and polychromatic PSFs** — flat wavelength or flux-weighted black-body
+  spectrum across Y / J / H photometric bands
+- **Image quality metrics** — Encircled Energy (EE) curves, EE50/EE80 radii, FWHM
+- **Batch generation** — WFE budget design + randomised dataset generation for ML pipelines
+- **FITS output** — standard `astropy.io.fits` HDUList, ready for downstream analysis
+- **Interactive WebUI** — single-file, no-dependency browser tool for real-time PSF exploration
 
-- **Aberration Modeling**: Implement optical aberrations using Zernike polynomials, making it ideal for simulating real-world optical systems.
+---
 
-- **Image Analysis**: Analyze PSFs, including calculating resolution, contrast, and other image quality metrics.
+## Installation
 
-- **Noise Modeling**: Add noise to simulate the effects of noise in optical imaging, making your simulations more realistic.
+**Requirements:** Python ≥ 3.11
 
-- **Customization**: Tweak PSF parameters to match your specific requirements, allowing for a wide range of applications.
-
-- **Vignetting and Centering Analysis**: Study and correct vignetting effects and optical system centering using real mission data.
-
-## Getting Started
-
-To get started with **psfcraft**, you can install it using `pip`:
+### From source (recommended)
 
 ```bash
-pip install psfcraft poppy astropy matplotlib numpy
-# Optional (polychromatic sources):
-pip install pysynphot
+git clone https://gitlab.in2p3.fr/sauniere/psfcraft.git
+cd psfcraft
+
+python -m venv .venv
+source .venv/bin/activate
+
+pip install -e .
 ```
 
-| # | Notebook | Topic | Key APIs |
-|---|----------|-------|----------|
-| 1 | [`01_introduction.ipynb`](notebooks/01_introduction.ipynb) | What is PSFCraft? Quick 15-line example | `NewtonianTelescope`, `calc_psf`, `display_psf` |
-| 2 | [`02_getting_started.ipynb`](notebooks/02_getting_started.ipynb) | Telescope configuration, pixel scale, FOV, FITS I/O | `pixelscale`, `optsys.display`, FITS `writeto` |
-| 3 | [`03_aperture_and_pupil.ipynb`](notebooks/03_aperture_and_pupil.ipynb) | Spider struts, secondary obstruction, aperture geometry | `version`, `NewtonianTelescopeAperture` |
-| 4 | [`04_wavefront_aberrations.ipynb`](notebooks/04_wavefront_aberrations.ipynb) | Zernike polynomials, WFE injection, OPD maps | `wfe_coefficients`, `Optical_aberration_names` |
-| 5 | [`05_encircled_energy.ipynb`](notebooks/05_encircled_energy.ipynb) | EE curves, EE50/EE80 metrics, aberration impact | `display_ee`, `measure_ee` |
-| 6 | [`06_polychromatic_psf.ipynb`](notebooks/06_polychromatic_psf.ipynb) | Black-body spectra, broadband PSFs, stellar temperature | `build_polychromatic_star`, `calc_psf(source=…)` |
-| 7 | [`07_psf_generation_pipeline.ipynb`](notebooks/07_psf_generation_pipeline.ipynb) | Batch generation, WFE budget, dataset statistics, saving | `generate_coefficients`, `build_wfe_budget` |
+### Minimal install (pip only)
 
-
-## PSFCraft WebUI
-
-An interactive, browser-based PSF visualisation tool distributed as a **single static HTML file** with no external dependencies. It runs entirely client-side and is suitable for presentations, outreach, and quick optical exploration.
-
-**Features:**
-- Real-time PSF rendering with Zernike aberration sliders (defocus, astigmatism, coma, trefoil, spherical)
-- Aperture mask and wavefront error (WFE) map views
-- **Split mode** — two independent optical systems displayed side by side
-- **Decomp mode** — one PSF tile per Zernike term (isolated contribution)
-- Detector noise simulation (Poisson shot + Gaussian read noise)
-- Multiple colormaps, log/linear intensity scale, pixel binning
-
-**Usage (local):**
 ```bash
-open webui/psfcraft-webui.html   # macOS
-xdg-open webui/psfcraft-webui.html  # Linux
+pip install poppy astropy numpy scipy matplotlib h5py tqdm
+pip install -e .
 ```
-Or visit the deployed version at `/webui` on the GitLab Pages documentation site.
 
-See the [WebUI documentation](webui.md) for the full technical reference.
+### With notebook support
 
-## Build the documentation
+```bash
+pip install -e ".[notebooks]"
+```
 
-The documentaion is build with Python and [`mkdocs`](http://mkdocs.org).
+> **Note on `pysynphot`:** PSFCraft no longer requires `pysynphot`. Polychromatic source
+> spectra are computed with a built-in Planck-law implementation that has no extra
+> dependencies.
 
-This website has been created from the design of the [machine-learning@in2p3.fr website](mlin2p3).
-Thank you to Alexandre and David for sharing the sources.
+---
 
-[mlin2p3]: https://gitlab.in2p3.fr/machine-learning/machine-learning.pages.in2p3.fr
+## Quick Start
 
-### Local setup
+```python
+import psfcraft
+import numpy as np
 
-- Create a virtual environment (optional but recommended)
-    ```sh
-    python -m venv venv
-    source venv/bin/activate
-    ```
-- Install the dependencies
-    ```sh
-    python -m pip install -r requirements.txt
-    ```
+# --- 1. Perfect PSF (no aberrations) ---
+tel = psfcraft.NewtonianTelescope(version="1_3")  # 3-arm spider
+tel.pixelscale = 0.1   # arcsec/pixel
 
-### Local build
+psf = tel.calc_psf(monochromatic=1.2e-6, fov_pixels=64)
+psfcraft.display_psf(psf)
 
-- Build website with live-reloading server for development
-    ```sh
-    mkdocs serve
-    ```
-- Strict building of the website (check)
-    ```sh
-    make test
-    ```
-- Build the website 
-    ```sh
-    make build
-    ```
+# --- 2. Inject wavefront aberrations ---
+# Noll indexing, coefficients in metres RMS
+#            piston tip  tilt  defocus  astig  astig  coma   coma
+wfe = np.array([0,    0,    0,    50e-9,   80e-9, 80e-9, 30e-9, 30e-9])
+tel.wfe_coefficients = wfe
+
+psf_aberrated = tel.calc_psf(monochromatic=1.2e-6, fov_pixels=64)
+
+# --- 3. Encircled energy ---
+psfcraft.display_ee(psf_aberrated)
+ee50 = psfcraft.measure_ee(psf_aberrated)(0.15)   # fraction within 0.15 arcsec radius
+print(f"EE50 radius ≈ {ee50:.3f} arcsec")
+```
+
+---
+
+## Telescope Versions
+
+The `version` string selects the aperture geometry:
+
+| `version` | Geometry |
+|-----------|----------|
+| `"0"` | Circular aperture only (no secondary, no spider) |
+| `"1_3"` | Secondary + 3 evenly spaced spider arms |
+| `"1_4"` | Secondary + 4 spider arms |
+| `"1_5"` | Secondary + 5 spider arms |
+| `"2"` | Euclid-like asymmetric 3-arm spider |
+| `"3"` | Secondary obscuration only (no arms) |
+
+---
+
+## Main API
+
+| Function / Class | Description |
+|---|---|
+| `NewtonianTelescope(version, wfe_coefficients, ...)` | Build a telescope model |
+| `tel.calc_psf(monochromatic=λ, fov_pixels=N)` | Compute a monochromatic PSF |
+| `tel.calc_psf(source=dict, fov_pixels=N)` | Compute a polychromatic PSF |
+| `display_psf(psf, ax, title, ...)` | Plot a PSF on a log-stretch colour map |
+| `display_ee(psf)` | Plot Encircled Energy curve |
+| `measure_ee(psf)(r)` | Return EE fraction at radius `r` (arcsec) |
+| `build_polychromatic_star(T, filter_name, sampling)` | Build a black-body source dict |
+| `build_wfe_budget(radial_budget)` | Design a WFE budget for batch generation |
+| `utils.generate_coefficients(wfe_budget)` | Draw a random Zernike coefficient vector |
+
+---
+
+## Tutorial Notebooks
+
+Step-by-step notebooks are located in `docs/tutorials/`:
+
+| # | Notebook | Topic |
+|---|----------|-------|
+| 1 | `01_introduction.ipynb` | What is PSFCraft? 15-line example |
+| 2 | `02_getting_started.ipynb` | Configuration, pixel scale, FOV, FITS I/O |
+| 3 | `03_aperture_and_pupil.ipynb` | Spider struts, secondary obstruction |
+| 4 | `04_wavefront_aberrations.ipynb` | Zernike WFE injection, OPD maps |
+| 5 | `05_encircled_energy.ipynb` | EE curves and EE50/EE80 metrics |
+| 6 | `06_polychromatic_psf.ipynb` | Broadband PSFs, stellar temperature effects |
+| 7 | `07_psf_generation_pipeline.ipynb` | Batch generation, WFE budget, dataset I/O |
+
+Launch them with:
+```bash
+pip install -e ".[notebooks]"
+jupyter lab docs/tutorials/
+```
+
+---
+
+## Interactive WebUI
+
+A single-file, zero-dependency browser tool for real-time PSF exploration:
+
+```bash
+xdg-open webui/psfcraft-webui.html   # Linux
+open webui/psfcraft-webui.html       # macOS
+```
+
+**Features:** Zernike sliders, aperture mask, OPD map, split/decomp modes, detector noise
+simulation, log/linear scale, multiple colormaps.
+
+See [`docs/webui.md`](docs/webui.md) for the full reference.
+
+---
+
+## Project Structure
+
+```
+psfcraft/
+├── psfcraft/
+│   ├── psfcraft_core.py   # GenericTelescope, NewtonianTelescope classes
+│   ├── optics.py          # NewtonianTelescopeAperture (POPPY CompoundAnalyticOptic)
+│   ├── utils.py           # display_psf, display_ee, build_polychromatic_star, PSF_Generator
+│   ├── constants.py       # Filter cuts (Y/J/H), detector params, stellar types
+│   └── simple_gen.py      # Entry point for batch PSF dataset generation
+├── docs/tutorials/        # Step-by-step Jupyter notebooks
+├── webui/                 # Single-file interactive PSF viewer
+├── scripts/               # Standalone generation scripts (Euclid, SPIE, …)
+└── pyproject.toml
+```
+
+---
+
+## Documentation
+
+Full documentation (API reference + rendered notebooks) is built with MkDocs:
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve       # live-reloading local server
+make build         # static build → site/
+```
+
+---
+
+## Contributing
+
+Contributions are welcome. Please open an issue or merge request on
+[GitLab](https://gitlab.in2p3.fr/sauniere/psfcraft).
+
+- Follow the existing code style (no linter enforced yet)
+- Add or update the relevant tutorial notebook if your change affects the public API
+- Keep `pyproject.toml` dependencies minimal
+
+---
+
+## License
+
+MIT — see [`LICENSE.md`](LICENSE.md) for details.
+
+---
+
+*PSFCraft was developed at [CPPM](https://www.cppm.in2p3.fr/) (Centre de Physique des
+Particules de Marseille) as part of the Euclid space mission optical analysis work.*

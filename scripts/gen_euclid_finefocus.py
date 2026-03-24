@@ -1,0 +1,55 @@
+
+from psfcraft.utils import PSF_Generator
+import numpy as np 
+
+from psfcraft.utils import PSF_Generator, build_wfe_budget
+from psfcraft.constants import DIAMETER_PRIMARY_MIRROR, DIAMETER_SECONDARY_MIRROR, DETECTOR_PIXEL_SCALE, STELLAR_TEMPERATURES_MEAN
+
+optics_name = 'NewtonianTelescope'
+optics_version = '2'
+
+primary_radius = DIAMETER_PRIMARY_MIRROR / 2
+secondary_radius = DIAMETER_SECONDARY_MIRROR / 2
+
+size_psf = 16
+num_psfs = int(1e4)
+# wfe_budget = [0, 100,100, 50,50,50]
+# wfe_budget = build_wfe_budget([0, 100, 50, 36, 18, 9])
+# wfe_budget = build_wfe_budget([0, 100, 500, 360, 180])
+wfe_budget = [0,1000,1000,\
+                100,36,36,\
+                    20,20,20,20]
+# wfe_budget = build_wfe_budget([0, 100, 50, 36])
+# wfe_budget = [0,1000,1000,\
+#                 500,100,100,\
+#                     50,50,50,50]
+
+detector_oversampling = 6
+fov_arcsec = size_psf * DETECTOR_PIXEL_SCALE  # Explicitly set FOV in arcseconds
+spectrum_sampling = 11
+
+if __name__=="__main__":
+
+    for temperature_star in STELLAR_TEMPERATURES_MEAN[::-1] :# Start from the coldest stars.
+
+        source = {'temperature': temperature_star, 'filter': 'Y', 'sampling': spectrum_sampling} 
+
+        psf_gen = PSF_Generator(optics_name = optics_name,
+                                optics_version = optics_version,
+                                optics_primary_radius = primary_radius,
+                                optics_secondary_radius = secondary_radius,
+
+                                size_psf = size_psf,
+                                N_psfs = num_psfs,
+                                wfe_budget = wfe_budget,
+                                
+                                source = source, 
+
+                                detector_oversampling = detector_oversampling, # Oversampling factor for the PSFs, default is 6
+                                fov_arcsec = fov_arcsec  # Explicitly set FOV
+                                )
+                    
+        psf_gen.optical_system_initiator()
+        psf_gen.write_database_hdf5()
+
+        break

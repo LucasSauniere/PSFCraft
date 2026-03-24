@@ -22,6 +22,8 @@ dependencies = [
     "tqdm",
     "poppy",
     "pysynphot",
+    "astropy",
+    "scipy",
 ]
 
 [project.optional-dependencies]

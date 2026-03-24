@@ -340,13 +340,38 @@ class PSF_Generator:
             self.obj._get_default_fov = self.get_custom_fov
 
 
-    def filename_builder(self,extension):
+    # def filename_builder(self,extension):
+    #     """
+    #     Builds the filename of the PSFs, containing all the parameters AND the extension.
+    #     Should be called inside each method that writes a file.
+    #     """
+    #     # Name of the file containing the PSFs
+    #     filename_psfs = None
+    #     filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
+    #     filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
+    #     filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
+    #     filename_psfs += "_J" + str(self.N_orders) # Number of Zernike coefficients
+    #     filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
+        
+    #     if self.chromatism == 'poly':
+    #         # filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
+    #         pass
+    #     else : 
+    #         wavelength_format = str(int(round(self.source * 1e9)))
+    #         # wavelength_format = str(int(self.source*1e9))
+    #         # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
+    #         filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
+
+    #     # Now we add the extension
+    #     filename_psfs += extension
+    #     self.filename_psfs = filename_psfs
+
+    def filename_builder(self, extension):
         """
         Builds the filename of the PSFs, containing all the parameters AND the extension.
         Should be called inside each method that writes a file.
         """
         # Name of the file containing the PSFs
-        filename_psfs = None
         filename_psfs = self.optics_name + "_v" + self.optics_version # Name of the optical version and the optical system
         filename_psfs += "_N" + str(self.size_psf) # Size of the PSFs, by default 32x32 so N32
         filename_psfs += "_P"+format(self.N_psfs, '.0e').replace('+0','').replace('+','') # The number of PSFs is in a format "1e7" or "1e23" for example.
@@ -354,28 +379,30 @@ class PSF_Generator:
         filename_psfs += "_ChP" if self.chromatism == 'poly' else '_ChM' # Chromatism of the source, either polychromatic or monochromatic
         
         if self.chromatism == 'poly':
-            # filename_psfs += "_Dw" + str(int(self.sampling_wl)) + "nm" # Sampling wavelength for spectra (in nm)
-            pass
+            # Add photometric band information
+            filename_psfs += "_Phot" + self.filter_name  # e.g., _PhotY, _PhotJ, _PhotH
+            # Add wavelength sampling information
+            filename_psfs += "_Dw" + str(int(self.sampling_wl))  # e.g., _Dw10
+            # Add blackbody temperature information
+            filename_psfs += "_BB" + str(int(self.temperature_star)) + "K"  # e.g., _BB6600K
+            
         else : 
             wavelength_format = str(int(round(self.source * 1e9)))
-            # wavelength_format = str(int(self.source*1e9))
-            # wavelength_format = format(float(self.source)*1e9, '.0e').replace('+0','').replace('+','')
             filename_psfs += "_W" + wavelength_format + "nm" # Wavelength of the monochromatic source (in nm)
 
         # Now we add the extension
         filename_psfs += extension
         self.filename_psfs = filename_psfs
     
-        # return filename_psfs
-        
-
+    
     def existing_file(self):
         print("\n\n")
         self.filepath = os.path.join(self.path, self.filename_psfs)
         # If the file already exists, ask the user if they want to replace it
         if os.path.exists(self.filepath):
             print("File already exists.")
-            remove = input("Do you want to remove it? (y/n) ").lower()
+            # remove = input("Do you want to remove it? (y/n) ").lower()
+            remove = 'y'  # Auto-remove existing file without prompt
             while remove not in ["y","n"]:
                 remove = input("Do you want to remove it? (y/n) ").lower()
             if remove == "y":

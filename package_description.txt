@@ -1,0 +1,180 @@
+PSFCraft: Comprehensive Point Spread Function Simulation Package
+================================================================
+
+OVERVIEW
+--------
+PSFCraft is a specialized Python module designed for Point Spread Function (PSF) 
+simulation and analysis, particularly valuable for optical systems, astronomical 
+data analysis, and precision imaging applications. Built on the robust POPPY 
+optical simulation framework, it provides a comprehensive toolkit for researchers 
+working with optical aberrations and image quality analysis.
+
+CORE FUNCTIONALITIES
+--------------------
+
+1. OPTICAL SYSTEM MODELING
+   • Flexible telescope architectures with configurable geometries
+   • Support for various telescope designs, including Newtonian telescopes
+   • Multiple aperture configurations (v0-v6):
+     - v0: Circular apertures with no secondary mirror
+     - v1: Secondary mirrors with 3, 4, or 8 support branches
+     - v2: Advanced spider configurations with offset supports
+     - v3: 4-branch spider configurations
+     - v5: 4-branch spider with shifted branches tangent to secondary
+     - v6: 8-branch spider with star-shaped configuration
+   • Adjustable primary and secondary mirror radii for different telescope designs
+   • Configurable detector oversampling and field of view
+
+2. ADVANCED ABERRATION MODELING
+   • Complete Zernike polynomial framework for optical aberrations
+   • Support for all major optical aberrations:
+     - Defocus, astigmatism (vertical/oblique)
+     - Coma (vertical/horizontal)
+     - Trefoil, spherical aberration
+     - Higher-order aberrations (quadrafoil, pentafoil, etc.)
+   • Wavefront Error (WFE) budget control with nanometer precision
+   • Systematic aberration naming following Noll indexation
+   • Random coefficient generation for Monte Carlo simulations
+
+3. SPECTRAL CAPABILITIES
+   • Monochromatic PSF generation for single-wavelength analysis
+   • Polychromatic source modeling:
+     - Blackbody spectrum simulation with configurable temperatures
+     - Multiple photometric bands (Y, J, H filters)
+     - Customizable wavelength sampling for spectral sources
+   • Filter system integration for astronomical applications
+   • Spectral type modeling capabilities
+
+4. ADVANCED PSF ANALYSIS TOOLS
+   • Encircled energy analysis with built-in measurement functions
+   • Comprehensive image quality metrics:
+     - FWHM (Full Width at Half Maximum) measurements
+     - Centroid determination with sub-pixel accuracy
+     - Radial profile analysis
+     - Sharpness measurements
+   • PSF comparison tools for side-by-side analysis
+   • Difference imaging capabilities
+   • Statistical analysis functions
+
+5. HIGH-PERFORMANCE COMPUTING FEATURES
+   • Multi-core PSF generation using multiprocessing
+   • GPU compatibility with automatic NVIDIA GPU detection
+   • Optimized calculations with FFTW integration
+   • Efficient oversampling strategies
+   • Batch processing for large-scale PSF database generation
+   • Thread pool executor for polychromatic calculations
+   • Memory-efficient data handling
+
+6. DATA MANAGEMENT AND EXPORT
+   • HDF5 database creation for efficient storage of large PSF datasets
+   • Full FITS format compatibility for astronomical standards
+   • Comprehensive metadata preservation with units and descriptions
+   • Systematic file naming conventions encoding all simulation parameters
+   • Flexible data loading with scaling and normalization options
+   • Version control and parameter tracking
+
+7. VISUALIZATION AND DISPLAY
+   • Enhanced PSF visualization with customizable display options
+   • Colorbar integration and scaling controls (linear/logarithmic)
+   • Multi-panel plotting for comparative visualization
+   • Crosshair overlays for precise measurements
+   • Publication-ready graphics with matplotlib integration
+   • Custom plotting functions for specialized analysis
+
+HDF5 FILE STRUCTURE
+-------------------
+PSFCraft generates well-organized HDF5 files with the following structure:
+
+Root Level:
+├── METADATA/ (group)
+│   ├── Optical system parameters (optics_name, version, radii)
+│   ├── PSF generation parameters (size_psf, n_psfs, n_orders)
+│   ├── Source configuration (chromatism, wavelength/filter info)
+│   ├── WFE budget array with units
+│   └── Reference PSF without aberrations
+└── DATA/ (group)
+    ├── all_psfs_oversamp (3D array of oversampled PSFs)
+    ├── all_psfs (3D array of detector-resolution PSFs)
+    └── all_weights (2D array of Zernike coefficients)
+
+All datasets include comprehensive attributes with proper units and descriptions.
+
+SCIENTIFIC ADVANTAGES FOR RESEARCH
+-----------------------------------
+
+1. RESEARCH REPRODUCIBILITY
+   • Systematic versioning of optical configurations
+   • Complete parameter documentation and tracking
+   • Standardized workflows across different studies
+   • Self-documenting file formats
+
+2. FLEXIBILITY AND CUSTOMIZATION
+   • Modular design enabling easy extension for new telescope configurations
+   • Efficient parameter space exploration capabilities
+   • Framework for implementing custom optical systems
+   • Configurable simulation parameters
+
+3. PERFORMANCE BENEFITS
+   • Optimized calculations for large-scale studies
+   • Efficient memory management for large PSF datasets
+   • Scalability from single PSF calculations to massive database generation
+   • Parallel processing capabilities
+
+4. INTEGRATION CAPABILITIES
+   • Built on robust POPPY optical simulation framework
+   • Full compatibility with astronomical tools and formats
+   • Seamless integration with NumPy, Matplotlib, Astropy ecosystem
+   • Standard scientific Python workflow compatibility
+
+5. EDUCATIONAL AND COLLABORATIVE VALUE
+   • Comprehensive documentation with example notebooks
+   • Open source MIT license enabling collaboration
+   • Community standards following best practices
+   • Well-documented API and examples
+
+SPECIFIC APPLICATIONS
+---------------------
+• Instrumental PSF studies for optical system characterization
+• Wavelength dependency analysis of chromatic effects
+• Optimization studies for optical system design
+• Error budget analysis for systematic aberration studies
+• Comparative studies benchmarking different optical configurations
+• Monte Carlo simulations for uncertainty quantification
+• Image quality assessment for astronomical instruments
+• Telescope design validation and optimization
+
+TECHNICAL SPECIFICATIONS
+-------------------------
+• Programming Language: Python 3.7+
+• Core Dependencies: NumPy, Matplotlib, POPPY, h5py, Astropy
+• Optional Dependencies: pysynphot (for spectral modeling)
+• Supported Platforms: Linux, macOS, Windows
+• License: MIT License
+• Documentation: Jupyter notebooks and API documentation
+• Version Control: Git-based development
+
+INSTALLATION AND USAGE
+-----------------------
+Installation via pip:
+    pip install psfcraft
+
+Basic usage example:
+    import psfcraft
+    tel = psfcraft.NewtonianTelescope()
+    tel.wfe_coefficients = [0, 0, 0, 100e-9]  # Defocus in meters
+    psf = tel.calc_psf(monochromatic=1e-6)    # 1 μm wavelength
+    psfcraft.display_psf(psf)
+
+DEVELOPMENT AND MAINTENANCE
+---------------------------
+• Developed by: Lucas Sauniere (sauniere@cppm.in2p3.fr)
+• Institution: Centre de Physique des Particules de Marseille (CPPM)
+• Version: 0.1 (actively developed)
+• Repository: https://gitlab.in2p3.fr/sauniere/psfcraft
+• Issue Tracking: GitLab issue system
+• Community: Open to contributions and collaborative development
+
+PSFCraft represents a comprehensive, professional-grade toolkit that enables 
+rigorous scientific investigation of optical systems while maintaining the 
+flexibility needed for cutting-edge research applications in astronomy, 
+optics, and imaging sciences.

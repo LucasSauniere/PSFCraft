@@ -1,45 +1,56 @@
 image: python:3.13-trixie
 
-before_script:
-  # System libraries mirroring shell.nix buildInputs
-  # (required for native extensions: numpy/h5py/hdf5/zlib/bzip2/openssl/…)
-  - apt-get update -y
-  - apt-get install -y --no-install-recommends
-      libhdf5-dev
-      zlib1g-dev
-      libbz2-dev
-      libffi-dev
-      libssl-dev
-      libreadline-dev
-      libncurses5-dev
-      curl
-      git
-  # Install project + docs extras declared in pyproject.toml [project.optional-dependencies]
-  - pip install --upgrade pip
-  - pip install -e ".[dev]"
+stages:
+  - test
+  - deploy
 
+# ── Shared setup ─────────────────────────────────────────────────────────────
+default:
+  before_script:
+    # System libraries required by native extensions (numpy, h5py, …)
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends
+        libhdf5-dev
+        zlib1g-dev
+        libbz2-dev
+        libffi-dev
+        libssl-dev
+        curl
+        git
+    - pip install --upgrade pip
+    - pip install -e ".[dev]"
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths:
+      - .cache/pip
+    policy: pull-push
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+# ── Test: strict docs build on every non-main branch ─────────────────────────
 test:
   stage: test
   script:
-  - make test
-  - mkdir test
-  - mv public test/$CI_COMMIT_BRANCH
+    - make test
+    - mkdir -p review/$CI_COMMIT_BRANCH
+    - cp -r public/* review/$CI_COMMIT_BRANCH/
   artifacts:
     paths:
-    - test
-    expire_in: 1 day
+      - review
+    expire_in: 3 days
   rules:
     - if: $CI_COMMIT_BRANCH != "main"
 
+# ── Deploy: publish to GitLab Pages on main ───────────────────────────────────
 pages:
   stage: deploy
   script:
-  - make build
-  - mkdir -p public/webui
-  - cp webui/psfcraft-webui.html public/webui/index.html
+    - make build
+    - mkdir -p public/webui
+    - cp webui/psfcraft-webui.html public/webui/index.html
   artifacts:
     paths:
-    - public
+      - public
   rules:
     - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"
       when: on_success

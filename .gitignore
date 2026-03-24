@@ -1,33 +1,44 @@
-# Python
-psfcraft.egg-info/
+# ── Python ────────────────────────────────────────────────────────────────────
 __pycache__/
-psfcraft/__pycache__/
-.venv/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 *.pyz
 *.pyw
-*.pyc
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
 
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+venv/
+.env/
+env/
+
+# ── Data / generated artefacts ───────────────────────────────────────────────
 data/
-data/*
+runs/output/
+*.h5
+*.hdf5
+*.fits
+*.npy
+*.npz
 
-*.egg-info
+# ── MkDocs build outputs & copied assets ─────────────────────────────────────
+public/
+docs/index.md
+docs/LICENSE.md
+docs/tutorials/
+docs/*.ipynb
 
-# Compiled source
-*.com
-*.class
-*.dll
-*.exe
-*.o
-*.so
+# ── CI review artefacts ──────────────────────────────────────────────────────
+review/
 
-# Temporary files
-*.swp
-*~
+# ── Jupyter ───────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
 
-# OS generated files
+# ── Editor / OS ───────────────────────────────────────────────────────────────
 .DS_Store
 .DS_Store?
 ._*
@@ -35,34 +46,19 @@ data/*
 .Trashes
 ehthumbs.db
 Thumbs.db
+*.swp
+*~
 
-# Virtual environments
-venv/
-.venv/
-.env/
-
-# Nix
-result/
+# ── Nix / Guix ────────────────────────────────────────────────────────────────
+result
+result-*
 *.drv
-*.log
-
-# Guix
 /gnu/store/
 
-# Build and documentation
-# Build and documentation
-build/
-docs/_build/
-dist/
-psfcraft.egg-info/
+# ── Local / transient ────────────────────────────────────────────────────────
+.cache/
+poppy/
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
 commit_comments.txt
-
-# mkdocs build files
-docs/images/
-docs/index.md
-docs/LICENSE.md
-docs/*.ipynb
-public/
-
-# deps
-poppy
+*.log

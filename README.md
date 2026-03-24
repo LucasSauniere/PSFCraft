@@ -8,7 +8,7 @@ field of view, and broadband spectral weighting. It is built on top of
 [POPPY](https://poppy-optics.readthedocs.io/) and is designed for astronomers, optical
 engineers, and anyone building ML datasets from simulated telescope images.
 
-![Zernike PSF line](images/Zernike_PSF_Line.png)
+![Zernike PSF line](docs/images/Zernike_PSF_Line.png)
 
 ---
 

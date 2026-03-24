@@ -70,17 +70,25 @@ def get_filter_bounds(filter_name):
     #     except NameError:
     #         raise ValueError(f"Unknown filter name: {filter_name} / filter_bounds not defined. Please use 'Y', 'J', or 'H' or provide a list of bounds.")
 
-def build_wfe_budget(radial_budget = [0,100,50,36,18,9,5]):
-    """
-    Builds the wavefront error budget for the PSF generation.
-    The budget is defined as a list of integers, where each integer
-    represents the wavefront error in nanometers for a specific
-    radial distance from the center of the PSF.
-    Each integer in the radial_budget list will be repeated in the output, i times where i is the index of the integer in the list.
+def build_wfe_budget(radial_budget: list = [0, 100, 50, 36, 18, 9, 5]) -> list:
+    """Build a flat WFE budget list from a per-radial-order specification.
+
+    Each entry ``radial_budget[i]`` is repeated ``i + 1`` times to account for
+    the increasing number of Zernike modes per radial order (order 0 has 1
+    mode, order 1 has 2 modes, etc.).
+
     Args:
-        radial_budget (list): List of integers representing the wavefront error budget.
+        radial_budget (list[int]): WFE amplitude in nm RMS for each radial
+            order, starting from order 0 (piston).  The default
+            ``[0, 100, 50, 36, 18, 9, 5]`` covers orders 0–6.
+
     Returns:
-        list: A list of integers representing the wavefront error budget for the PSF generation.
+        list[int]: Flat budget list whose total length equals the number of
+            Zernike modes covered by the specification.
+
+    Example:
+        >>> build_wfe_budget([0, 100, 50])
+        [0, 100, 100, 50, 50, 50]
     """
     WFE_BUDGET = []
     for i, budget in enumerate(radial_budget):
@@ -141,21 +149,31 @@ Symmetrical_orders_indexes = [4, 5, 6, 11, 12, 13, 14, 15, 22, 23, 24, 25, 26, 2
 
 ############################### ZERNIKE UTILS ###############################
 
-def generate_coefficients(wfe_budget, sec_factor=1.0):
-    """
-    Generates random coefficients for Zernike polynomials following a uniform distribution.
+def generate_coefficients(wfe_budget, sec_factor: float = 1.0) -> np.ndarray:
+    """Draw a random realisation of Zernike coefficients from a uniform distribution.
 
-    Parameters
-    ----------
-    wfe_budget : list
-        List of the Wavefront Error (WFE) budget for each Zernike coefficient.
-    sec_factor : float, optional
-        Scaling factor for secondary coefficients. Defaults to 1.0.
+    Each coefficient is drawn independently from a uniform distribution
+    over ``[-budget_i * sec_factor, +budget_i * sec_factor]``
+    (converted from nm to metres internally).
 
-    Returns
-    -------
-    numpy.ndarray
-        Array of random coefficients for Zernike polynomials.
+    Args:
+        wfe_budget (list[float]): WFE amplitude in nm RMS for each Zernike
+            coefficient.  Typically the output of :func:`build_wfe_budget`.
+        sec_factor (float): Global scaling factor applied to every budget
+            entry before sampling.  Useful to reduce the amplitude of
+            secondary-mirror-sensitive modes.  Defaults to ``1.0``.
+
+    Returns:
+        numpy.ndarray: Array of random Zernike coefficients in **metres**,
+            with the same length as ``wfe_budget``.
+
+    Example:
+        >>> import numpy as np
+        >>> np.random.seed(0)
+        >>> budget = build_wfe_budget([0, 50, 30])   # 6 coefficients
+        >>> coefs = generate_coefficients(budget)
+        >>> coefs.shape
+        (6,)
     """
     return np.random.uniform(
         low=-1e-9 * np.array(wfe_budget) * sec_factor,
@@ -891,50 +909,59 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
                 crosshairs=False, markcentroid=False, colorbar=True,
                 colorbar_orientation='vertical', pixelscale='PIXELSCL',
                 ax=None, return_ax=False, interpolation=None, cube_slice=None,
-                angular_coordinate_unit=u.arcsec):
-    """
-    Display a Point Spread Function (PSF) image.
+                angular_coordinate_unit=u.arcsec) -> None:
+    """Display a PSF image stored in a FITS HDUList or file.
 
-    Parameters
-    ----------
-    hdulist_or_filename : fits.HDUlist or str
-        FITS file containing the PSF image.
-    ext : int, optional
-        FITS extension. Defaults to 0.
-    vmin, vmax : float, optional
-        Minimum and maximum values for image scaling. Defaults to 1e-7 and 1e-1.
-    scale : str, optional
-        Scale for image display ('linear' or 'log'). Defaults to 'log'.
-    cmap : matplotlib.cm.Colormap instance or None, optional
-        Colormap to use. Defaults to None.
-    title : str, optional
-        Title for the plot. Defaults to None.
-    imagecrop : float, optional
-        Size of the region to display. Defaults to None.
-    adjust_for_oversampling : bool, optional
-        Whether to rescale for oversampling. Defaults to False.
-    normalize : str, optional
-        Normalization method for the PSF image. Defaults to 'None'.
-    crosshairs : bool, optional
-        Whether to draw crosshairs at the image center. Defaults to False.
-    markcentroid : bool, optional
-        Whether to mark the centroid location. Defaults to False.
-    colorbar : bool, optional
-        Whether to draw a colorbar. Defaults to True.
-    colorbar_orientation : str, optional
-        Orientation of the colorbar ('vertical' or 'horizontal'). Defaults to 'vertical'.
-    pixelscale : str or float, optional
-        Pixel scale in arcsec/pixels. Defaults to 'PIXELSCL'.
-    ax : matplotlib.Axes instance, optional
-        Axes to display into. Defaults to None.
-    return_ax : bool, optional
-        Whether to return the axes. Defaults to False.
-    interpolation : str, optional
-        Interpolation technique for the PSF image. Defaults to None.
-    cube_slice : int or None, optional
-        Slice of the PSF datacube to display. Defaults to None.
-    angular_coordinate_unit : astropy Unit
-        Coordinate unit to use for axes display. Default is arcseconds.
+    Renders a 2-D PSF on a linear or logarithmic colour scale with optional
+    crosshairs, centroid marker, and colour bar.  Axes are labelled in angular
+    units (default: arcseconds).
+
+    Args:
+        hdulist_or_filename (fits.HDUList | str): FITS object or path to a
+            FITS file containing the PSF image.
+        ext (int): HDU extension index to read. Defaults to ``0``.
+        vmin (float): Lower colour-scale limit. Defaults to ``1e-7``.
+        vmax (float): Upper colour-scale limit. Defaults to ``1e-1``.
+        scale (str): Intensity scale — ``'log'`` or ``'linear'``.
+            Defaults to ``'log'``.
+        cmap (matplotlib.colors.Colormap | None): Colormap instance.
+            ``None`` uses the library default. Defaults to ``None``.
+        title (str | None): Axes title.  Defaults to ``None``.
+        imagecrop (float | None): Half-width of the displayed region in
+            arcseconds.  ``None`` shows the full image. Defaults to ``None``.
+        adjust_for_oversampling (bool): Rescale pixel values to account for
+            detector oversampling. Defaults to ``False``.
+        normalize (str): Normalisation applied before display
+            (``'None'``, ``'peak'``, or ``'total'``). Defaults to
+            ``'None'``.
+        crosshairs (bool): Draw crosshairs at the optical axis.
+            Defaults to ``False``.
+        markcentroid (bool): Compute and mark the PSF centroid.
+            Defaults to ``False``.
+        colorbar (bool): Draw a colour bar. Defaults to ``True``.
+        colorbar_orientation (str): ``'vertical'`` or ``'horizontal'``.
+            Defaults to ``'vertical'``.
+        pixelscale (str | float): FITS header keyword or numeric value
+            (arcsec/pixel) used to set axis scale. Defaults to
+            ``'PIXELSCL'``.
+        ax (matplotlib.axes.Axes | None): Target axes.  Creates a new
+            figure when ``None``. Defaults to ``None``.
+        return_ax (bool): Return the axes object after plotting.
+            Defaults to ``False``.
+        interpolation (str | None): Matplotlib interpolation method for
+            ``imshow``. Defaults to ``None``.
+        cube_slice (int | None): For PSF datacubes, the wavelength slice
+            index to display. Defaults to ``None``.
+        angular_coordinate_unit (astropy.units.Unit): Angular unit for the
+            axis labels. Defaults to ``astropy.units.arcsec``.
+
+    Returns:
+        matplotlib.axes.Axes | None: The axes object when
+            ``return_ax=True``, otherwise ``None``.
+
+    Example:
+        >>> psf = tel.calc_psf(fov_arcsec=2.0)
+        >>> display_psf(psf, scale='log', title='My PSF')
     """
     if isinstance(hdulist_or_filename, str):
         hdulist = fits.open(hdulist_or_filename)
@@ -1098,25 +1125,34 @@ def display_psf(hdulist_or_filename, ext=0, vmin=1e-7, vmax=1e-1,
             return ax
         
 
-def display_ee(hdulist_or_filename=None, ext=0, overplot=False, ax=None, mark_levels=True, **kwargs):
-    """
-    Display Encircled Energy curve for a PSF
+def display_ee(hdulist_or_filename=None, ext: int = 0, overplot: bool = False, ax=None, mark_levels: bool = True, **kwargs: object) -> None:
+    """Plot the azimuthally averaged Encircled Energy (EE) curve for a PSF.
 
-    The azimuthally averaged encircled energy is plotted as a function of radius.
+    The EE is computed via :func:`radial_profile` and plotted as a function
+    of angular radius in arcseconds.  Reference lines are optionally drawn
+    at EE = 50 %, 80 %, and 95 %.
 
-    Parameters
-    ----------
-    hdulist_or_filename : fits.HDUlist or string
-        FITS file containing image to display encircled energy for.
-    ext : bool
-        FITS extension to use. Default is 0
-    overplot : bool
-        whether to overplot or clear and produce an new plot. Default false
-    ax : matplotlib Axes instance
-        axis to plot into. If not provided, current axis will be used.
-    mark_levels : bool
-        If set, mark and label on the plots the radii for 50%, 80%, 95% encircled energy.
-        Default is True
+    Args:
+        hdulist_or_filename (fits.HDUList | str): FITS object or path to a
+            FITS file containing the PSF image.
+        ext (int): HDU extension index. Defaults to ``0``.
+        overplot (bool): If ``True``, add the curve to the current axes
+            without clearing them.  Defaults to ``False``.
+        ax (matplotlib.axes.Axes | None): Target axes.  When ``None`` and
+            ``overplot=False`` a new axes is created.  Defaults to ``None``.
+        mark_levels (bool): Annotate the EE = 50 %, 80 %, and 95 % radii on
+            the plot.  Defaults to ``True``.
+        **kwargs: Extra keyword arguments forwarded to :func:`radial_profile`
+            (e.g. ``center``, ``stddev``).
+
+    Raises:
+        ValueError: If ``hdulist_or_filename`` is neither a string nor an
+            ``fits.HDUList``.
+
+    Example:
+        >>> psf = tel.calc_psf(fov_arcsec=3.0)
+        >>> fig, ax = plt.subplots()
+        >>> display_ee(psf, ax=ax, mark_levels=True)
     """
     if isinstance(hdulist_or_filename, str):
         hdu_list = fits.open(hdulist_or_filename)

@@ -6,6 +6,30 @@ no external CDN dependencies.  Works on any modern browser, including `file://` 
 
 ---
 
+## Live Demo
+
+Try the WebUI directly in your browser — no installation required:
+
+<div class="webui-demo-container" style="margin: 1rem 0; border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; overflow: hidden;">
+  <iframe
+    src="https://psfcraft.dispers.in2p3.fr/webui/psfcraft-webui.html"
+    width="100%"
+    height="720px"
+    frameborder="0"
+    loading="lazy"
+    title="PSFCraft WebUI — live demo"
+    allow="fullscreen">
+  </iframe>
+</div>
+
+!!! tip "Fullscreen"
+    Use the dedicated controls inside the WebUI to maximise the canvas.
+    If the iframe is too small, you can also open the
+    [standalone app ↗](https://psfcraft.dispers.in2p3.fr/webui/psfcraft-webui.html){target="_blank"}
+    in a new tab.
+
+---
+
 ## Quick start
 
 ```bash

@@ -1,20 +1,21 @@
 site_name: PSFCraft
 site_url: https://psfcraft.dispers.in2p3.fr
-site_description: Homepage of the PSFCraft project developped in the ANR DISPERS program
-site_author: Julien Zoubian
+site_description: >-
+  PSFCraft — Python library for physically accurate PSF simulation of
+  Newtonian telescopes, developed within the ANR DISPERS programme.
+site_author: Lucas Sauniere, William Gillard, Julien Zoubian
 site_dir: public
 use_directory_urls: false
 
-# Theming
+# ── Theme ────────────────────────────────────────────────────────────────────
 theme:
-  name: mkdocs
+  name: material
   custom_dir: overrides
   language: en
-  color_mode: auto
-  user_color_mode_toggle: true
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: teal
       accent: blue
       toggle:
         icon: material/toggle-switch-off-outline
@@ -29,42 +30,102 @@ theme:
   font:
     text: Roboto
     code: Roboto Mono
-  feature:
-    tabs: true
-  logo: 'img/ANR-logo-2021-sigle.jpg'
-#   favicon: 'img/favicon.ico'
+  logo: images/img/ANR-logo-2021-sigle.jpg
+  favicon: images/img/ANR-logo-2021-sigle.jpg
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
   icon:
     admonition:
+      note: octicons/pencil-16
+      tip: octicons/light-bulb-16
+      warning: octicons/alert-16
       info: octicons/info-16
 
-# Content
+# ── Navigation ────────────────────────────────────────────────────────────────
 nav:
   - Home: index.md
-  - PSFCraft in Action:
-    - Introduction: Introduction_PSFCraft.ipynb
-    - Encircled Energy Study: EncircledEnergy_Study.ipynb
-  - WebUI: webui.md
-  - API: api.md
-  - People: people.md
+  - Getting Started:
+    - Installation: getting_started.md
+  - Tutorials:
+    - "01 · Introduction": tutorials/01_introduction.ipynb
+    - "02 · Getting Started": tutorials/02_getting_started.ipynb
+    - "03 · Aperture & Pupil": tutorials/03_aperture_and_pupil.ipynb
+    - "04 · Wavefront Aberrations": tutorials/04_wavefront_aberrations.ipynb
+    - "05 · Encircled Energy": tutorials/05_encircled_energy.ipynb
+    - "06 · Polychromatic PSF": tutorials/06_polychromatic_psf.ipynb
+    - "07 · Generation Pipeline": tutorials/07_psf_generation_pipeline.ipynb
+  - API Reference:
+    - Overview: api.md
+    - Telescope Models: api/telescope.md
+    - Aperture & Optics: api/optics.md
+    - Display & Metrics: api/display.md
+    - Source Building: api/source.md
+    - Batch Generation: api/batch.md
+    - Constants: api/constants.md
+  - Web Interface: webui.md
   - Publications: publications.md
+  - People: people.md
   - Funding: sponsors.md
 
-# Plugins
+# ── Plugins ──────────────────────────────────────────────────────────────────
 plugins:
   - search
-  - mkdocstrings
-  - mkdocs-jupyter
+  - mkdocs-jupyter:
+      execute: false
+      include_source: true
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_signature_annotations: true
+            separate_signature: true
+            merge_init_into_class: true
+            show_if_no_docstring: false
+            filters:
+              - "!^_"        # hide private members by default
+              - "^__init__"  # but always show __init__
 
-copyright: Copyright &copy; CNRS 2022 – Maintained by William Gillard and Julien Zoubian
+copyright: >-
+  Copyright &copy; CNRS 2022–2026 — PSFCraft is part of the
+  <a href="https://dispers.in2p3.fr">ANR DISPERS</a> project
+  (<a href="https://anr.fr/Project-ANR-22-CE46-0009">ANR-22-CE46-0009</a>).
+  Maintained by Lucas Sauniere, William Gillard, and Julien Zoubian.
 
-# Mkdocs material extensions
-# https://squidfunk.github.io/mkdocs-material/extensions
+# ── Markdown extensions ───────────────────────────────────────────────────────
 markdown_extensions:
   - admonition
   - attr_list
   - md_in_html
-  - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:materialx.emoji.to_svg
+  - tables
   - toc:
       permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+# ── Extra ─────────────────────────────────────────────────────────────────────
+extra:
+  social:
+    - icon: fontawesome/brands/gitlab
+      link: https://gitlab.in2p3.fr/sauniere/psfcraft
+      name: PSFCraft on GitLab

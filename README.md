@@ -230,5 +230,10 @@ MIT — see [`LICENSE.md`](LICENSE.md) for details.
 
 ---
 
-*PSFCraft was developed at [CPPM](https://www.cppm.in2p3.fr/) (Centre de Physique des
-Particules de Marseille) as part of the Euclid space mission optical analysis work.*
+## Acknowledgements
+
+PSFCraft was developed at [CPPM](https://www.cppm.in2p3.fr/) (Centre de Physique des
+Particules de Marseille) as part of the [DISPERS](https://dispers.in2p3.fr/) project.
+
+This work was supported by the **Agence Nationale de la Recherche (ANR)** through the
+DISPERS project grant.

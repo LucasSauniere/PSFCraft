@@ -12,7 +12,8 @@ help:
 
 # ── Assets sync ──────────────────────────────────────────────────────────────
 pre-build:
-	cp README.md docs/index.md
+	@# Extract README up to (not including) the Installation section
+	awk '/^## Installation/{exit} {print}' README.md > docs/index.md
 	@# Fix GitHub-relative links that don't work under MkDocs
 	sed -i 's|docs/webui\.md|webui.md|g' docs/index.md
 	sed -i 's|docs/images/|images/|g' docs/index.md

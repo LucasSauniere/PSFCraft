@@ -39,6 +39,7 @@ docs = [
 ]
 dev = [
     "psfcraft[notebooks,docs]",
+    "pytest",
 ]
 
 [tool.setuptools.packages.find]

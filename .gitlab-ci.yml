@@ -4,6 +4,9 @@ stages:
   - test
   - deploy
 
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
 # ── Shared setup ─────────────────────────────────────────────────────────────
 default:
   before_script:
@@ -24,8 +27,6 @@ default:
     paths:
       - .cache/pip
     policy: pull-push
-  variables:
-    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
 
 # ── Test: strict docs build on every non-main branch ─────────────────────────
 test:

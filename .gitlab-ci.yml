@@ -28,8 +28,16 @@ default:
       - .cache/pip
     policy: pull-push
 
+# ── Test: unit tests (pytest) ────────────────────────────────────────────────
+unit-tests:
+  stage: test
+  script:
+    - pytest tests/ -v --tb=short
+  rules:
+    - when: always
+
 # ── Test: strict docs build on every non-main branch ─────────────────────────
-test:
+docs-build:
   stage: test
   script:
     - make test

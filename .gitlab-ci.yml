@@ -32,7 +32,7 @@ default:
 unit-tests:
   stage: test
   script:
-    - pytest tests/ -v --tb=short
+    - python -m pytest tests/ -v --tb=short
   rules:
     - when: always
 

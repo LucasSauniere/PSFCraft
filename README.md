@@ -25,8 +25,21 @@
 To get started with **psfcraft**, you can install it using `pip`:
 
 ```bash
-pip install psfcraft
+pip install psfcraft poppy astropy matplotlib numpy
+# Optional (polychromatic sources):
+pip install pysynphot
 ```
+
+| # | Notebook | Topic | Key APIs |
+|---|----------|-------|----------|
+| 1 | [`01_introduction.ipynb`](notebooks/01_introduction.ipynb) | What is PSFCraft? Quick 15-line example | `NewtonianTelescope`, `calc_psf`, `display_psf` |
+| 2 | [`02_getting_started.ipynb`](notebooks/02_getting_started.ipynb) | Telescope configuration, pixel scale, FOV, FITS I/O | `pixelscale`, `optsys.display`, FITS `writeto` |
+| 3 | [`03_aperture_and_pupil.ipynb`](notebooks/03_aperture_and_pupil.ipynb) | Spider struts, secondary obstruction, aperture geometry | `version`, `NewtonianTelescopeAperture` |
+| 4 | [`04_wavefront_aberrations.ipynb`](notebooks/04_wavefront_aberrations.ipynb) | Zernike polynomials, WFE injection, OPD maps | `wfe_coefficients`, `Optical_aberration_names` |
+| 5 | [`05_encircled_energy.ipynb`](notebooks/05_encircled_energy.ipynb) | EE curves, EE50/EE80 metrics, aberration impact | `display_ee`, `measure_ee` |
+| 6 | [`06_polychromatic_psf.ipynb`](notebooks/06_polychromatic_psf.ipynb) | Black-body spectra, broadband PSFs, stellar temperature | `build_polychromatic_star`, `calc_psf(source=…)` |
+| 7 | [`07_psf_generation_pipeline.ipynb`](notebooks/07_psf_generation_pipeline.ipynb) | Batch generation, WFE budget, dataset statistics, saving | `generate_coefficients`, `build_wfe_budget` |
+
 
 ## PSFCraft WebUI
 

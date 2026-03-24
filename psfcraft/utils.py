@@ -14,10 +14,11 @@ import warnings
 warnings.filterwarnings('ignore', category=UserWarning, module='pysynphot')
 warnings.filterwarnings('ignore', message='.*pkg_resources is deprecated.*')
 
-try : 
+try:
     import pysynphot as S
-except ImportError as e:
-    _log.error("pysynphot is not installed. Please install it to use PSF generation with polychromatic sources.")
+except (ImportError, AttributeError) as e:
+    S = None
+    _log.warning(f"pysynphot is unavailable ({e}). Polychromatic sources will use the built-in Planck-law implementation.")
 
 from multiprocessing import Pool, cpu_count
 from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
@@ -86,9 +87,18 @@ def build_wfe_budget(radial_budget = [0,100,50,36,18,9,5]):
         WFE_BUDGET.extend([budget] * (i + 1))
     return WFE_BUDGET
 
+def _planck_law(wavelength_m: np.ndarray, temperature_K: float) -> np.ndarray:
+    """Spectral radiance of a black body (Planck's law, W sr⁻¹ m⁻² m⁻¹)."""
+    from astropy.constants import c, h, k_B
+    c_, h_, k_ = c.value, h.value, k_B.value
+    return 2 * h_ * c_**2 / (wavelength_m**5 * (np.exp(h_ * c_ / (wavelength_m * k_ * temperature_K)) - 1))
+
+
 def build_polychromatic_star(temperature: float, filter_name: str, sampling: int) -> dict:
     """
     Builds a polychromatic star model using a black body spectrum.
+
+    Uses Planck's law directly (via astropy constants) — no pysynphot required.
 
     Args:
         temperature (float): The temperature of the star in Kelvin.
@@ -99,12 +109,11 @@ def build_polychromatic_star(temperature: float, filter_name: str, sampling: int
         dict: Dictionary with keys ``wavelengths`` (array, metres) and ``weights``
             (array, spectral flux density from a black-body at *temperature*).
     """
-    bb = S.BlackBody(temperature)
     bounds = get_filter_bounds(filter_name)
-    wavelengths = np.linspace(bounds[0],bounds[1],sampling) * 10  # Convert nm to Angstroms
-    source = {'wavelengths': wavelengths*1e-10, 'weights' : bb(wavelengths)} # bb requires wavelengths in Angstroms
-    # Returned wavelengths are in meters, for psf computation.
-    return source
+    # bounds are in nm → convert to metres
+    wavelengths_m = np.linspace(bounds[0], bounds[1], sampling) * 1e-9
+    weights = _planck_law(wavelengths_m, temperature)
+    return {'wavelengths': wavelengths_m, 'weights': weights}
 
 ############################### DICTIONNARIES ###############################
 

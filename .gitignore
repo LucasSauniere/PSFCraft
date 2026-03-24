@@ -63,3 +63,6 @@ docs/index.md
 docs/LICENSE.md
 docs/*.ipynb
 public/
+
+# deps
+poppy

@@ -13,9 +13,14 @@ theme:
 
 # ── Navigation ────────────────────────────────────────────────────────────────
 nav:
-  - Home: index.md
-  - Getting Started:
-    - Installation: getting_started.md
+  - Home:
+    - Overview: index.md
+    - Getting Started: getting_started.md
+    - Web Interface: webui.md
+    - Generation Scripts: scripts.md
+    - Publications: publications.md
+    - People: people.md
+    - Funding: sponsors.md
   - Tutorials:
     - "01 · Introduction": tutorials/01_introduction.ipynb
     - "02 · Getting Started": tutorials/02_getting_started.ipynb
@@ -23,7 +28,7 @@ nav:
     - "04 · Wavefront Aberrations": tutorials/04_wavefront_aberrations.ipynb
     - "05 · Encircled Energy": tutorials/05_encircled_energy.ipynb
     - "06 · Polychromatic PSF": tutorials/06_polychromatic_psf.ipynb
-    - "07 · Generation Pipeline": tutorials/07_psf_generation_pipeline.ipynb
+    - "07 · Generation Pipeline": tutorials/07_psf_generation_pipeline.ipynb    
   - API Reference:
     - Overview: api.md
     - Telescope Models: api/telescope.md
@@ -32,11 +37,6 @@ nav:
     - Source Building: api/source.md
     - Batch Generation: api/batch.md
     - Constants: api/constants.md
-  - Generation Scripts: scripts.md
-  - Web Interface: webui.md
-  - Publications: publications.md
-  - People: people.md
-  - Funding: sponsors.md
 
 # ── Plugins ──────────────────────────────────────────────────────────────────
 plugins:

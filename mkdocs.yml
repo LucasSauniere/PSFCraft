@@ -9,45 +9,7 @@ use_directory_urls: false
 
 # ── Theme ────────────────────────────────────────────────────────────────────
 theme:
-  name: material
-  custom_dir: docs/overrides
-  language: en
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: teal
-      accent: blue
-      toggle:
-        icon: material/toggle-switch-off-outline
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: teal
-      accent: light green
-      toggle:
-        icon: material/toggle-switch
-        name: Switch to light mode
-  font:
-    text: Roboto
-    code: Roboto Mono
-  logo: images/img/ANR-logo-2021-sigle.jpg
-  favicon: images/img/ANR-logo-2021-sigle.jpg
-  features:
-    - navigation.tabs
-    - navigation.tabs.sticky
-    - navigation.sections
-    - navigation.expand
-    - navigation.top
-    - search.highlight
-    - search.suggest
-    - content.code.copy
-    - content.code.annotate
-  icon:
-    admonition:
-      note: octicons/pencil-16
-      tip: octicons/light-bulb-16
-      warning: octicons/alert-16
-      info: octicons/info-16
+  name: readthedocs
 
 # ── Navigation ────────────────────────────────────────────────────────────────
 nav:
@@ -113,14 +75,9 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
-  - pymdownx.details
-  - pymdownx.superfences
-  - pymdownx.highlight:
-      anchor_linenums: true
-  - pymdownx.inlinehilite
-  - pymdownx.tabbed:
-      alternate_style: true
-  - pymdownx.emoji
+  - fenced_code
+  - codehilite:
+      guess_lang: false
 
 # ── Extra ─────────────────────────────────────────────────────────────────────
 extra:

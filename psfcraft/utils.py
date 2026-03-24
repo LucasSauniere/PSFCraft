@@ -32,14 +32,10 @@ import subprocess
 try:
     subprocess.check_output('nvidia-smi')
     on_gpu = True
-    global_path = os.environ.get('GLOBAL_PATH')
 except Exception:
     on_gpu = False
-    # print('No Nvidia GPU in system!')
-    global_path = "/datadec/cppm/sauniere/"
-    # print(f'Setting global_path to local path : {global_path}')
 
-# global_path = "/renoir/sauniere/Desktop/Thesis/Modules/psfcraft/data"
+global_path = os.environ.get('PSFCRAFT_DATA_DIR', os.path.join(os.path.expanduser('~'), 'psfcraft_data'))
 
 get_path_data = lambda optics_name,optics_version : os.path.join(global_path,"PSFCraft",optics_name,'v'+optics_version)
 get_path_model = lambda optics_name,optics_version : os.path.join(global_path,"PSFZerNet",optics_name,'v'+optics_version)

@@ -70,6 +70,7 @@ nav:
     - Source Building: api/source.md
     - Batch Generation: api/batch.md
     - Constants: api/constants.md
+  - Generation Scripts: scripts.md
   - Web Interface: webui.md
   - Publications: publications.md
   - People: people.md

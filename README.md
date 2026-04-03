@@ -2,6 +2,11 @@
 
 > **Python library for Point Spread Function (PSF) simulation of Newtonian telescopes**
 
+[![Pipeline](https://gitlab.in2p3.fr/sauniere/psfcraft/badges/main/pipeline.svg)](https://gitlab.in2p3.fr/sauniere/psfcraft/-/pipelines)
+[![Release](https://img.shields.io/badge/release-v1.0.0-blue)](https://gitlab.in2p3.fr/sauniere/psfcraft/-/releases)
+[![PyPI](https://img.shields.io/pypi/v/psfcraft)](https://pypi.org/project/psfcraft/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19404903.svg)](https://doi.org/10.5281/zenodo.19404903)
+
 PSFCraft lets you generate physically accurate PSFs in a few lines of Python — with full
 control over aperture geometry, wavefront aberrations (Zernike polynomials), pixel scale,
 field of view, and broadband spectral weighting. It is built on top of

@@ -1,12 +1,12 @@
-# Droits patrimoniaux
+# Copyright
 
 Copyright © 2023–2026  
 Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France  
-Projet ANR DISPERS (ANR-22-CE46-0009)
+ANR DISPERS project (ANR-22-CE46-0009)
 
 ---
 
-# Licence — MIT
+# License — MIT
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -28,8 +28,8 @@ THE SOFTWARE.
 
 ---
 
-# Auteurs
+# Authors
 
-- **Lucas Sauniere** — développement principal
-- **William Gillard** — direction de thèse
-- **Julien Zoubian** — contributions à la préparation de la publication du code
+- **Lucas Sauniere** — main developer
+- **William Gillard** — PhD supervisor
+- **Julien Zoubian** — contributions to the preparation of the code publication

@@ -230,10 +230,24 @@ MIT — see [`LICENSE.md`](LICENSE.md) for details.
 
 ---
 
+## AI Usage
+
+GitHub Copilot (powered by Claude) was used during the development of PSFCraft as an AI
+coding assistant for the following tasks:
+
+- **Code assistance** — autocompletion, boilerplate generation, and refactoring suggestions
+- **Code review and quality improvement** — identifying issues, enforcing consistency, and improving robustness
+- **Documentation** — completing and improving docstrings, tutorial notebooks, and the API reference
+- **WebUI development** — assisting with the single-file interactive PSF viewer
+
+All AI-generated contributions were produced under the direct supervision and explicit
+validation of the authors. No AI output was integrated without human review.
+
+---
+
 ## Acknowledgements
 
-PSFCraft was developed at [CPPM](https://www.cppm.in2p3.fr/) (Centre de Physique des
-Particules de Marseille) as part of the [DISPERS](https://dispers.in2p3.fr/) project.
+PSFCraft was developed at [Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France](https://www.cppm.in2p3.fr/) as part of the [DISPERS](https://dispers.in2p3.fr/) project.
 
 This work was supported by the **Agence Nationale de la Recherche (ANR)** through the
 DISPERS project grant.

@@ -17,7 +17,7 @@ pre-build:
 	@# Fix GitHub-relative links that don't work under MkDocs
 	sed -i 's|docs/webui\.md|webui.md|g' docs/index.md
 	sed -i 's|docs/images/|images/|g' docs/index.md
-	cp LICENSE.md docs/
+	cp LICENSE docs/
 	@# Copy tutorial notebooks into docs/tutorials/
 	@mkdir -p docs/tutorials
 	@if [ -d notebooks ]; then \

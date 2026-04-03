@@ -27,7 +27,7 @@ runs/output/
 # ── MkDocs build outputs & copied assets ─────────────────────────────────────
 public/
 docs/index.md
-docs/LICENSE.md
+docs/LICENSE
 docs/tutorials/
 docs/*.ipynb
 

@@ -232,7 +232,7 @@ Contributions are welcome. Please open an issue or merge request on
 
 ## License
 
-MIT — see [`LICENSE.md`](LICENSE.md) for details.
+MIT — see [`LICENSE`](LICENSE) for details.
 
 ---
 

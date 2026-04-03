@@ -54,6 +54,12 @@ it into a clean, high-level API tailored to Newtonian/Cassegrain-style telescope
 
 **Requirements:** Python ≥ 3.11
 
+### From PyPI
+
+```bash
+pip install psfcraft
+```
+
 ### From source (recommended)
 
 ```bash

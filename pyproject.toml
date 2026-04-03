@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "psfcraft"
-version = "0.1.0"
+version = "1.0.0"
 description = "A Python package to generate PSFs"
 authors = [
     { name = "Lucas Sauniere", email = "sauniere@cppm.in2p3.fr" }

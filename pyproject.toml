@@ -16,12 +16,10 @@ urls = { homepage = "https://gitlab.in2p3.fr/sauniere/psfcraft" }
 
 dependencies = [
     "numpy",
-    "pandas",
     "matplotlib",
     "h5py",
     "tqdm",
     "poppy",
-    "pysynphot",
     "astropy",
     "scipy",
 ]
@@ -33,7 +31,6 @@ notebooks = [
 ]
 docs = [
     "mkdocs",
-    "mkdocs-material",
     "mkdocstrings[python]",
     "mkdocs-jupyter",
 ]

@@ -14,12 +14,6 @@ import warnings
 warnings.filterwarnings('ignore', category=UserWarning, module='pysynphot')
 warnings.filterwarnings('ignore', message='.*pkg_resources is deprecated.*')
 
-try:
-    import pysynphot as S
-except (ImportError, AttributeError) as e:
-    S = None
-    _log.warning(f"pysynphot is unavailable ({e}). Polychromatic sources will use the built-in Planck-law implementation.")
-
 from multiprocessing import Pool, cpu_count
 from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor
 

@@ -1,6 +1,12 @@
-# The MIT License (MIT)
+# Droits patrimoniaux
 
-Copyright (c) 2023-2024 DISPERS
+Copyright © 2023–2026  
+Aix Marseille Univ, CNRS/IN2P3, CPPM, Marseille, France  
+Projet ANR DISPERS (ANR-22-CE46-0009)
+
+---
+
+# Licence — MIT
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +25,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+---
+
+# Auteurs
+
+- **Lucas Sauniere** — développement principal
+- **William Gillard** — direction de thèse
+- **Julien Zoubian** — contributions à la préparation de la publication du code

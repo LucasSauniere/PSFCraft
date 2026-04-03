@@ -68,8 +68,9 @@ pages:
 # ── Publish: release to PyPI on version tag ──────────────────────────────
 pypi-publish:
   stage: publish
+  before_script:
+    - pip install --upgrade pip build twine
   script:
-    - pip install build twine
     - python -m build
     - twine upload dist/* -u __token__ -p $PYPI_API_TOKEN
   rules:

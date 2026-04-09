@@ -42,3 +42,48 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["psfcraft*"]
+
+# ── Pixi environment ─────────────────────────────────────────────────────────
+[tool.pixi.project]
+name = "psfcraft"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64", "osx-64"]
+
+[tool.pixi.dependencies]
+# Python runtime
+python = ">=3.11"
+# Native libraries (from shell.nix buildInputs)
+gcc = "*"
+hdf5 = "*"
+zlib = "*"
+bzip2 = "*"
+libffi = "*"
+openssl = "*"
+curl = "*"
+git = "*"
+# Python packages (mirrors [project].dependencies)
+numpy = "*"
+matplotlib = "*"
+h5py = "*"
+tqdm = "*"
+astropy = "*"
+scipy = "*"
+# poppy is pip-only; installed via pypi below
+
+[tool.pixi.pypi-dependencies]
+psfcraft = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.dependencies]
+pytest = "*"
+jupyterlab = "*"
+ipykernel = "*"
+mkdocs = "*"
+mkdocstrings = "*"
+mkdocs-jupyter = "*"
+
+[tool.pixi.feature.dev.pypi-dependencies]
+mkdocstrings-python = "*"
+
+[tool.pixi.environments]
+default = { features = [] }
+dev = { features = ["dev"] }

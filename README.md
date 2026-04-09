@@ -64,7 +64,34 @@ it into a clean, high-level API tailored to Newtonian/Cassegrain-style telescope
 pip install psfcraft
 ```
 
-### From source (recommended)
+### With pixi — recommended for development
+
+[Pixi](https://prefix.dev/docs/pixi/) manages a fully reproducible conda-forge environment
+including all native libraries (HDF5, OpenSSL, …) and Python dependencies.
+
+```bash
+git clone https://gitlab.in2p3.fr/sauniere/psfcraft.git
+cd psfcraft
+
+pixi install          # default runtime environment
+pixi install -e dev   # dev environment (adds pytest, jupyterlab, mkdocs)
+
+pixi run python -c "import psfcraft; print('ok')"
+pixi run -e dev pytest tests/
+pixi run -e dev jupyter lab docs/tutorials/
+```
+
+### With Nix
+
+A `shell.nix` is provided for reproducible development with Nix:
+
+```bash
+nix-shell          # drops into a shell with all deps + an auto-created .venv
+```
+
+The shell hook creates `.venv`, installs `psfcraft[dev]`, and activates the environment automatically.
+
+### From source with pip
 
 ```bash
 git clone https://gitlab.in2p3.fr/sauniere/psfcraft.git
@@ -73,20 +100,7 @@ cd psfcraft
 python -m venv .venv
 source .venv/bin/activate
 
-pip install -e .
-```
-
-### Minimal install (pip only)
-
-```bash
-pip install poppy astropy numpy scipy matplotlib h5py tqdm
-pip install -e .
-```
-
-### With notebook support
-
-```bash
-pip install -e ".[notebooks]"
+pip install -e ".[dev]"
 ```
 
 > **Note on `pysynphot`:** PSFCraft no longer requires `pysynphot`. Polychromatic source

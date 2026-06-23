@@ -103,10 +103,6 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-> **Note on `pysynphot`:** PSFCraft no longer requires `pysynphot`. Polychromatic source
-> spectra are computed with a built-in Planck-law implementation that has no extra
-> dependencies.
-
 ---
 
 ## Quick Start

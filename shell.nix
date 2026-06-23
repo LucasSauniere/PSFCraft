@@ -7,6 +7,18 @@ pkgs.mkShell {
     python313
     python313Packages.pip
     python313Packages.virtualenv
+    python313Packages.numpy
+    python313Packages.matplotlib
+    python313Packages.h5py
+    python313Packages.tqdm
+    python313Packages.astropy
+    python313Packages.scipy
+    python313Packages.jupyterlab
+    python313Packages.ipykernel
+    python313Packages.mkdocs
+    python313Packages.mkdocstrings
+    python313Packages.mkdocs-jupyter
+    python313Packages.pytest
     pyenv
 
     # build deps for native extensions (numpy, h5py, etc.)
@@ -38,7 +50,6 @@ pkgs.mkShell {
     # Install project dependencies if not already installed
     if ! python -c "import psfcraft" &>/dev/null; then
       echo "[nix-shell] Installing dependencies via pip ..."
-      pip install --upgrade pip
       pip install -e ".[dev]"
     fi
 

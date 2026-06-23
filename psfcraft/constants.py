@@ -43,7 +43,7 @@ STELLAR_FRACTION_MAIN_SEQUENCE = [0.00003,0.13,0.6,3.,7.6,12.1,76.5] # From wiki
 STELLAR_PARAMETERS_SIGMA = [] # Objective here would be to make the temperature and fraction vary by a term sigma (to be defined)
 # Colors for plotting purposes
 # STELLAR_COLORS = ['blue','cyan','green','yellow','orange','red','purple']
-STELLAR_COLORS = plt.colormaps.get_cmap('RdYlBu_r', 7)([0,1,2,3,4,5,6])
+STELLAR_COLORS = plt.get_cmap('RdYlBu_r', 7)([0,1,2,3,4,5,6])
 
 STELLAR_PARAMETERS = {
     'spectral_types': STELLAR_SPECTRAL_TYPES,
